@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import {
+  getAuth,
+  signInAnonymously,
+  onAuthStateChanged
+} from 'firebase/auth';
 import {
   getFirestore,
   collection,
@@ -9,7 +13,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  onSnapshot,
+  onSnapshot
 } from 'firebase/firestore';
 import {
   Calendar,
@@ -40,20 +44,20 @@ import {
   KeyRound,
   Mail,
   Eye,
-  EyeOff,
+  EyeOff
 } from 'lucide-react';
 
 // ============================================================================
 // CONFIGURAÇÃO DO FIREBASE (PROJETO OFICIAL INSPIRE-SE ESTÚDIO)
 // ============================================================================
 const firebaseConfig = {
-  apiKey: 'AIzaSyBGXZU6CUIISP3PQ440B7PuGy6KcohVsQ',
-  authDomain: 'inspirese-estudio.firebaseapp.com',
-  projectId: 'inspirese-estudio',
-  storageBucket: 'inspirese-estudio.firebasestorage.app',
-  messagingSenderId: '342613772153',
-  appId: '1:342613772153:web:8fdc6f007662adf4cbd1a8',
-  measurementId: 'G-XZ2K7SY471',
+  apiKey: "AIzaSyBGXZU6CUIISP3PQ440B7PuGy6KcohVsQ",
+  authDomain: "inspirese-estudio.firebaseapp.com",
+  projectId: "inspirese-estudio",
+  storageBucket: "inspirese-estudio.firebasestorage.app",
+  messagingSenderId: "342613772153",
+  appId: "1:342613772153:web:8fdc6f007662adf4cbd1a8",
+  measurementId: "G-XZ2K7SY471"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -72,7 +76,7 @@ const DEFAULT_USERS = [
     role: 'master',
     roleLabel: 'Gestor Master',
     email: 'thiago@inspirese.com.br',
-    password: '123',
+    password: '123'
   },
   {
     id: 'larissa',
@@ -81,7 +85,7 @@ const DEFAULT_USERS = [
     role: 'reception',
     roleLabel: 'Agendamentos / Recepção',
     email: 'larissa@inspirese.com.br',
-    password: '123',
+    password: '123'
   },
   {
     id: 'daiane',
@@ -90,7 +94,7 @@ const DEFAULT_USERS = [
     role: 'professional',
     roleLabel: 'Profissional',
     email: 'daiane@inspirese.com.br',
-    password: '123',
+    password: '123'
   },
   {
     id: 'danielle',
@@ -99,7 +103,7 @@ const DEFAULT_USERS = [
     role: 'professional',
     roleLabel: 'Profissional',
     email: 'danielle@inspirese.com.br',
-    password: '123',
+    password: '123'
   },
   {
     id: 'gabriela',
@@ -108,7 +112,7 @@ const DEFAULT_USERS = [
     role: 'professional',
     roleLabel: 'Profissional',
     email: 'gabriela@inspirese.com.br',
-    password: '123',
+    password: '123'
   },
   {
     id: 'yasmine',
@@ -117,8 +121,8 @@ const DEFAULT_USERS = [
     role: 'professional',
     roleLabel: 'Profissional',
     email: 'yasmine@inspirese.com.br',
-    password: '123',
-  },
+    password: '123'
+  }
 ];
 
 const PROFESSIONALS = [
@@ -127,29 +131,29 @@ const PROFESSIONALS = [
     name: 'Daiane Concilio',
     shortName: 'Daiane',
     avatarBg: 'bg-[#FADADD] text-[#231F20]',
-    dotColor: '#D88C9A',
+    dotColor: '#D88C9A'
   },
   {
     id: 'danielle',
     name: 'Danielle Martins',
     shortName: 'Danielle',
     avatarBg: 'bg-[#231F20] text-[#FADADD]',
-    dotColor: '#231F20',
+    dotColor: '#231F20'
   },
   {
     id: 'gabriela',
     name: 'Gabriela Mendonça dos Santos',
     shortName: 'Gabriela',
     avatarBg: 'bg-rose-200 text-[#231F20]',
-    dotColor: '#E11D48',
+    dotColor: '#E11D48'
   },
   {
     id: 'yasmine',
     name: 'Yasmine Salomão Moreira',
     shortName: 'Yasmine',
     avatarBg: 'bg-amber-200 text-[#231F20]',
-    dotColor: '#D97706',
-  },
+    dotColor: '#D97706'
+  }
 ];
 
 const DEFAULT_SERVICES = [
@@ -162,12 +166,7 @@ const DEFAULT_SERVICES = [
   { id: 'srv-7', name: 'Pé Esmaltação em Gel', price: 95, duration: 60 },
   { id: 'srv-8', name: 'Pé Normal', price: 50, duration: 60 },
   { id: 'srv-9', name: 'Spa', price: 110, duration: 60 },
-  {
-    id: 'srv-10',
-    name: 'Spa dos Pés com Esmaltação em Gel',
-    price: 165,
-    duration: 90,
-  },
+  { id: 'srv-10', name: 'Spa dos Pés com Esmaltação em Gel', price: 165, duration: 90 }
 ];
 
 const EXPENSE_CATEGORIES = [
@@ -176,16 +175,16 @@ const EXPENSE_CATEGORIES = [
   'Aluguel & Condomínio',
   'Internet & Água',
   'Limpeza & Café',
-  'Outros',
+  'Outros'
 ];
 
 // ============================================================================
 // CONSTANTES DA GRADE HORÁRIA (05:00 ÀS 22:00)
 // ============================================================================
-const START_HOUR_MINUTES = 5 * 60; // 05:00
-const END_HOUR_MINUTES = 22 * 60; // 22:00
-const CORE_START_MINUTES = 6 * 60; // 06:00
-const CORE_END_MINUTES = 21 * 60; // 21:00
+const START_HOUR_MINUTES = 5 * 60;  // 05:00
+const END_HOUR_MINUTES = 22 * 60;   // 22:00
+const CORE_START_MINUTES = 6 * 60;  // 06:00
+const CORE_END_MINUTES = 21 * 60;   // 21:00
 const PIXELS_PER_MINUTE = 1.35;
 const TOTAL_GRID_MINUTES = END_HOUR_MINUTES - START_HOUR_MINUTES;
 
@@ -196,7 +195,7 @@ for (let m = START_HOUR_MINUTES; m <= END_HOUR_MINUTES; m += 30) {
   HOUR_TICKS.push({
     minutes: m,
     label: `${hh}:${mm}`,
-    isFullHour: m % 60 === 0,
+    isFullHour: m % 60 === 0
   });
 }
 
@@ -237,7 +236,7 @@ function formatShortDateBR(isoStr) {
 function formatCurrency(value) {
   return Number(value || 0).toLocaleString('pt-BR', {
     style: 'currency',
-    currency: 'BRL',
+    currency: 'BRL'
   });
 }
 
@@ -265,14 +264,7 @@ function minutesToTime(totalMinutes) {
 }
 
 function getMondayOfWeek(dateObj) {
-  const d = new Date(
-    dateObj.getFullYear(),
-    dateObj.getMonth(),
-    dateObj.getDate(),
-    12,
-    0,
-    0
-  );
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12, 0, 0);
   const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
@@ -294,7 +286,7 @@ function buildWhatsAppUrl(appt, profName) {
     `- *Procedimento:* ${appt.serviceName}`,
     `- *Profissional:* ${profName}`,
     ``,
-    `Por favor, responda *SIM* para confirmar sua presenca. Esperamos voce!`,
+    `Por favor, responda *SIM* para confirmar sua presenca. Esperamos voce!`
   ];
 
   const text = encodeURIComponent(lines.join('\n'));
@@ -428,9 +420,7 @@ function LoginScreen({ users, studioLogo, onLogin }) {
           </div>
 
           <div>
-            <label className="block text-xs font-extrabold text-[#231F20] mb-1">
-              Senha
-            </label>
+            <label className="block text-xs font-extrabold text-[#231F20] mb-1">Senha</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-[#8A716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -446,11 +436,7 @@ function LoginScreen({ users, studioLogo, onLogin }) {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8A716A]"
               >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
@@ -490,17 +476,12 @@ function StaffAccessModal({ users, onClose, onSaveCredential }) {
       <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#F3EAE8] pb-3">
           <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">
-              Logins & Senhas da Equipe
-            </h3>
+            <h3 className="font-extrabold text-base text-[#231F20]">Logins & Senhas da Equipe</h3>
             <p className="text-xs text-[#8A716A]">
               Defina o e-mail e a senha individual de cada profissional
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-[#FAF7F5] text-[#6D5959]"
-          >
+          <button onClick={onClose} className="p-2 rounded-xl bg-[#FAF7F5] text-[#6D5959]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -574,7 +555,8 @@ function StaffAccessModal({ users, onClose, onSaveCredential }) {
 // COMPONENTE PRINCIPAL DO SISTEMA INSPIRE-SE NAILS STUDIO
 // ============================================================================
 export default function App() {
-  const [firebaseReady, setFirebaseReady] = useState(false);
+  const [firebaseReady, setFirebaseReady] = useState(true);
+  const [dbError, setDbError] = useState('');
 
   // Estado dos usuários & sessão salva
   const [users, setUsers] = useState(DEFAULT_USERS);
@@ -598,12 +580,8 @@ export default function App() {
   const [profFilter, setProfFilter] = useState('all');
 
   // Semanas independentes para Desempenho e Financeiro
-  const [perfWeekRefDate, setPerfWeekRefDate] = useState(() =>
-    toISODate(new Date())
-  );
-  const [financeWeekRefDate, setFinanceWeekRefDate] = useState(() =>
-    toISODate(new Date())
-  );
+  const [perfWeekRefDate, setPerfWeekRefDate] = useState(() => toISODate(new Date()));
+  const [financeWeekRefDate, setFinanceWeekRefDate] = useState(() => toISODate(new Date()));
 
   // Coleções sincronizadas do Firestore
   const [appointments, setAppointments] = useState([]);
@@ -627,16 +605,15 @@ export default function App() {
     setTimeout(() => setToastMsg(''), 3500);
   };
 
-  // 1. Autenticação anônima no Firebase para liberar leitura/escrita em tempo real
+  // 1. Autenticação anônima opcional (não bloqueia a conexão com o Firestore)
   useEffect(() => {
+    setFirebaseReady(true);
     const unsub = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        setFirebaseReady(true);
-      } else {
+      if (!user) {
         try {
           await signInAnonymously(auth);
         } catch (err) {
-          console.error('Erro ao conectar Firebase Auth:', err);
+          console.warn('Auth anônimo opcional:', err?.code || err);
         }
       }
     });
@@ -648,26 +625,36 @@ export default function App() {
     if (!firebaseReady) return;
 
     const basePath = ['artifacts', appId, 'public', 'data'];
+    const handleSnapError = (err) => {
+      console.error('Erro Firestore:', err);
+      setDbError(
+        `Erro no banco (${err?.code || 'permissão'}): verifique as Regras no Firestore Database.`
+      );
+    };
 
     const unsubAppts = onSnapshot(
       collection(db, ...basePath, 'appointments'),
       (snap) => {
+        setDbError('');
         setAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      }
+      },
+      handleSnapError
     );
 
     const unsubBlocks = onSnapshot(
       collection(db, ...basePath, 'blocks'),
       (snap) => {
         setBlocks(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      }
+      },
+      handleSnapError
     );
 
     const unsubClients = onSnapshot(
       collection(db, ...basePath, 'clients'),
       (snap) => {
         setClients(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      }
+      },
+      handleSnapError
     );
 
     const unsubServices = onSnapshot(
@@ -676,14 +663,16 @@ export default function App() {
         if (!snap.empty) {
           setServices(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         }
-      }
+      },
+      handleSnapError
     );
 
     const unsubTx = onSnapshot(
       collection(db, ...basePath, 'transactions'),
       (snap) => {
         setTransactions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      }
+      },
+      handleSnapError
     );
 
     const unsubUsers = onSnapshot(
@@ -697,11 +686,12 @@ export default function App() {
           setUsers(
             DEFAULT_USERS.map((def) => ({
               ...def,
-              ...(dbMap[def.id] || {}),
+              ...(dbMap[def.id] || {})
             }))
           );
         }
-      }
+      },
+      handleSnapError
     );
 
     const unsubSettings = onSnapshot(
@@ -710,7 +700,8 @@ export default function App() {
         if (snap.exists() && snap.data().logoUrl) {
           setStudioLogo(snap.data().logoUrl);
         }
-      }
+      },
+      handleSnapError
     );
 
     return () => {
@@ -736,7 +727,7 @@ export default function App() {
       list.push({
         iso: toISODate(d),
         dayName: names[i],
-        dayNumber: String(d.getDate()).padStart(2, '0'),
+        dayNumber: String(d.getDate()).padStart(2, '0')
       });
     }
     return list;
@@ -761,17 +752,14 @@ export default function App() {
       const list = weekAppts.filter((a) => a.professionalId === prof.id);
       const completed = list.filter((a) => a.status === 'completed');
       const expectedGross = list.reduce((s, a) => s + Number(a.price || 0), 0);
-      const completedGross = completed.reduce(
-        (s, a) => s + Number(a.price || 0),
-        0
-      );
+      const completedGross = completed.reduce((s, a) => s + Number(a.price || 0), 0);
       return {
         professional: prof,
         totalClientsWeek: list.length,
         completedCount: completed.length,
         expectedGross,
         completedGross,
-        studioShareCompleted: completedGross * 0.5,
+        studioShareCompleted: completedGross * 0.5
       };
     });
     return { days, startISO, endISO, weekAppts, summary };
@@ -794,10 +782,7 @@ export default function App() {
           a.date <= endISO &&
           a.status === 'completed'
       );
-      const completedGross = completedItems.reduce(
-        (s, a) => s + Number(a.price || 0),
-        0
-      );
+      const completedGross = completedItems.reduce((s, a) => s + Number(a.price || 0), 0);
       const studioShare = completedGross * 0.5;
       const paidThisWeek = transactions
         .filter(
@@ -815,172 +800,174 @@ export default function App() {
         completedGross,
         studioShare,
         paidThisWeek,
-        remainingToPay: Math.max(0, studioShare - paidThisWeek),
+        remainingToPay: Math.max(0, studioShare - paidThisWeek)
       };
     });
 
-    return { startISO, endISO, summary };
+    return { startISO, endISO, weekKey, summary };
   }, [financeWeekRefDate, appointments, transactions]);
 
-  // Handlers de Login / Logout
   const handleLogin = (userObj) => {
     setLoggedUserId(userObj.id);
     try {
       localStorage.setItem('inspirese_logged_user_id', userObj.id);
     } catch {
-      // ignora erro de storage
+      // ignora erro de armazenamento local
     }
-    setActiveTab('agenda');
-    notify(`Bem-vindo(a), ${userObj.shortName}!`);
+    notify(`Bem-vinda(o), ${userObj.shortName}!`);
   };
 
   const handleLogout = () => {
     setLoggedUserId(null);
+    setActiveTab('agenda');
     try {
       localStorage.removeItem('inspirese_logged_user_id');
     } catch {
-      // ignora erro de storage
+      // ignora erro de armazenamento local
     }
   };
 
-  // Upload de logo customizada pelo Master
+  // Upload de logo customizada pelo Master (com compressão automática para celular)
   const handleLogoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = String(reader.result || '');
-      setStudioLogo(dataUrl);
-      try {
-        await setDoc(
-          doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'brand'),
-          { logoUrl: dataUrl },
-          { merge: true }
-        );
-        notify('Logomarca atualizada!');
-      } catch (err) {
-        console.error(err);
-      }
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        try {
+          const maxWidth = 360;
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const compressedDataUrl = canvas.toDataURL('image/png', 0.85);
+          setStudioLogo(compressedDataUrl);
+
+          await setDoc(
+            doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'brand'),
+            { logoUrl: compressedDataUrl },
+            { merge: true }
+          );
+          notify('Logomarca salva na nuvem com sucesso!');
+        } catch (err) {
+          console.error(err);
+          notify('Erro ao salvar logomarca: ' + (err.message || 'verifique o Firebase'));
+        }
+      };
+      img.src = String(reader.result || '');
     };
     reader.readAsDataURL(file);
   };
 
   // Salvar credencial da equipe
   const handleSaveCredential = async (userId, newEmail, newPass) => {
-    const cleanEmail = newEmail.trim().toLowerCase();
-    const cleanPass = newPass.trim();
-    await setDoc(
-      doc(db, 'artifacts', appId, 'public', 'data', 'users', userId),
-      { email: cleanEmail, password: cleanPass },
-      { merge: true }
-    );
-    notify('E-mail e senha salvos com sucesso!');
+    try {
+      const cleanEmail = newEmail.trim().toLowerCase();
+      const cleanPass = newPass.trim();
+      await setDoc(
+        doc(db, 'artifacts', appId, 'public', 'data', 'users', userId),
+        { email: cleanEmail, password: cleanPass },
+        { merge: true }
+      );
+      notify('E-mail e senha salvos com sucesso!');
+    } catch (err) {
+      console.error(err);
+      notify('Erro ao salvar credencial: ' + (err.message || 'verifique o Firebase'));
+    }
   };
 
   // Salvar Novo Agendamento (com Pé+Mão simultâneo e Recorrência)
   const handleSaveAppointment = async (payload) => {
-    const baseCol = collection(
-      db,
-      'artifacts',
-      appId,
-      'public',
-      'data',
-      'appointments'
-    );
-    const clientsCol = collection(
-      db,
-      'artifacts',
-      appId,
-      'public',
-      'data',
-      'clients'
-    );
+    try {
+      const baseCol = collection(db, 'artifacts', appId, 'public', 'data', 'appointments');
+      const clientsCol = collection(db, 'artifacts', appId, 'public', 'data', 'clients');
 
-    // Auto-cadastra cliente se ainda não existir
-    const existsClient = clients.some(
-      (c) => (c.name || '').toLowerCase() === payload.clientName.toLowerCase()
-    );
-    if (!existsClient) {
-      await addDoc(clientsCol, {
-        name: payload.clientName,
-        phone: payload.clientPhone,
-        createdAt: new Date().toISOString(),
-      });
-    }
-
-    const totalSessions =
-      payload.recurrenceInterval > 0 ? payload.recurrenceCount : 1;
-    const prof1 = PROFESSIONALS.find((p) => p.id === payload.prof1Id);
-    const prof2 = PROFESSIONALS.find((p) => p.id === payload.prof2Id);
-
-    let firstApptForWhatsApp = null;
-
-    for (let i = 0; i < totalSessions; i++) {
-      const sessionDateObj = parseISODate(payload.date);
-      sessionDateObj.setDate(
-        sessionDateObj.getDate() + i * payload.recurrenceInterval
+      // Auto-cadastra cliente se ainda não existir
+      const existsClient = clients.some(
+        (c) => (c.name || '').toLowerCase() === payload.clientName.toLowerCase()
       );
-      const sessionISO = toISODate(sessionDateObj);
-      const linkedGroupId = payload.hasSecondService
-        ? `grp_${Date.now()}_${i}`
-        : null;
+      if (!existsClient) {
+        await addDoc(clientsCol, {
+          name: payload.clientName,
+          phone: payload.clientPhone,
+          createdAt: new Date().toISOString()
+        });
+      }
 
-      const doc1 = {
-        clientName: payload.clientName,
-        clientPhone: payload.clientPhone,
-        date: sessionISO,
-        time: payload.time,
-        professionalId: payload.prof1Id,
-        serviceId: payload.service1.id,
-        serviceName: payload.service1.name,
-        duration: payload.service1.duration,
-        price: Number(payload.price1),
-        status: 'pending',
-        linkedGroupId,
-        linkedWithName: payload.hasSecondService ? prof2?.shortName || '' : '',
-        recurrenceTag: totalSessions > 1 ? `Rec ${i + 1}/${totalSessions}` : '',
-        createdAt: new Date().toISOString(),
-      };
+      const totalSessions = payload.recurrenceInterval > 0 ? payload.recurrenceCount : 1;
+      const prof1 = PROFESSIONALS.find((p) => p.id === payload.prof1Id);
+      const prof2 = PROFESSIONALS.find((p) => p.id === payload.prof2Id);
 
-      await addDoc(baseCol, doc1);
-      if (i === 0) firstApptForWhatsApp = doc1;
+      let firstApptForWhatsApp = null;
 
-      if (payload.hasSecondService && payload.service2) {
-        const doc2 = {
+      for (let i = 0; i < totalSessions; i++) {
+        const sessionDateObj = parseISODate(payload.date);
+        sessionDateObj.setDate(sessionDateObj.getDate() + i * payload.recurrenceInterval);
+        const sessionISO = toISODate(sessionDateObj);
+        const linkedGroupId = payload.hasSecondService
+          ? `grp_${Date.now()}_${i}`
+          : null;
+
+        const doc1 = {
           clientName: payload.clientName,
           clientPhone: payload.clientPhone,
           date: sessionISO,
           time: payload.time,
-          professionalId: payload.prof2Id,
-          serviceId: payload.service2.id,
-          serviceName: payload.service2.name,
-          duration: payload.service2.duration,
-          price: Number(payload.price2),
+          professionalId: payload.prof1Id,
+          serviceId: payload.service1.id,
+          serviceName: payload.service1.name,
+          duration: payload.service1.duration,
+          price: Number(payload.price1),
           status: 'pending',
           linkedGroupId,
-          linkedWithName: prof1?.shortName || '',
-          recurrenceTag:
-            totalSessions > 1 ? `Rec ${i + 1}/${totalSessions}` : '',
-          createdAt: new Date().toISOString(),
+          linkedWithName: payload.hasSecondService ? prof2?.shortName || '' : '',
+          recurrenceTag: totalSessions > 1 ? `Rec ${i + 1}/${totalSessions}` : '',
+          createdAt: new Date().toISOString()
         };
-        await addDoc(baseCol, doc2);
+
+        await addDoc(baseCol, doc1);
+        if (i === 0) firstApptForWhatsApp = doc1;
+
+        if (payload.hasSecondService && payload.service2) {
+          const doc2 = {
+            clientName: payload.clientName,
+            clientPhone: payload.clientPhone,
+            date: sessionISO,
+            time: payload.time,
+            professionalId: payload.prof2Id,
+            serviceId: payload.service2.id,
+            serviceName: payload.service2.name,
+            duration: payload.service2.duration,
+            price: Number(payload.price2),
+            status: 'pending',
+            linkedGroupId,
+            linkedWithName: prof1?.shortName || '',
+            recurrenceTag: totalSessions > 1 ? `Rec ${i + 1}/${totalSessions}` : '',
+            createdAt: new Date().toISOString()
+          };
+          await addDoc(baseCol, doc2);
+        }
       }
-    }
 
-    setIsNewApptOpen(false);
-    setApptPrefill(null);
-    notify(
-      totalSessions > 1
-        ? `${totalSessions} sessões recorrentes agendadas!`
-        : 'Agendamento salvo na agenda!'
-    );
-
-    if (payload.sendWhatsAppNow && firstApptForWhatsApp) {
-      const url = buildWhatsAppUrl(
-        firstApptForWhatsApp,
-        prof1?.shortName || ''
+      setIsNewApptOpen(false);
+      setApptPrefill(null);
+      notify(
+        totalSessions > 1
+          ? `${totalSessions} sessões recorrentes agendadas!`
+          : 'Agendamento salvo na agenda!'
       );
-      window.open(url, '_blank', 'noopener,noreferrer');
+
+      if (payload.sendWhatsAppNow && firstApptForWhatsApp) {
+        const url = buildWhatsAppUrl(firstApptForWhatsApp, prof1?.shortName || '');
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      console.error('Erro ao salvar agendamento:', err);
+      notify('Erro ao salvar no banco: ' + (err.message || 'verifique o Firebase'));
     }
   };
 
@@ -1005,10 +992,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {isMaster ? (
-              <label
-                className="cursor-pointer"
-                title="Clique para trocar a logomarca"
-              >
+              <label className="cursor-pointer" title="Clique para trocar a logomarca">
                 {studioLogo ? (
                   <img
                     src={studioLogo}
@@ -1034,6 +1018,22 @@ export default function App() {
             ) : (
               <InspireLogo compact />
             )}
+
+            <span
+              title={firebaseReady && !dbError ? 'Conectado à nuvem' : 'Desconectado do banco'}
+              className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                firebaseReady && !dbError
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  firebaseReady && !dbError ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+              />
+              {firebaseReady && !dbError ? 'Nuvem Online' : 'Offline'}
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -1066,6 +1066,15 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* ALERTA DE CONEXÃO COM FIREBASE */}
+      {dbError && (
+        <div className="max-w-5xl mx-auto px-3 pt-3">
+          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold">
+            Atenção: {dbError}
+          </div>
+        </div>
+      )}
 
       {/* NOTIFICAÇÃO FLUTUANTE */}
       {toastMsg && (
@@ -1114,41 +1123,26 @@ export default function App() {
               notify('Cliente cadastrada!');
             }}
             onBulkImport={async (list) => {
-              const colRef = collection(
-                db,
-                'artifacts',
-                appId,
-                'public',
-                'data',
-                'clients'
-              );
+              const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'clients');
               for (const item of list) {
                 await addDoc(colRef, {
                   name: item.name,
                   phone: item.phone,
-                  createdAt: new Date().toISOString(),
+                  createdAt: new Date().toISOString()
                 });
               }
               notify(`${list.length} clientes importadas!`);
             }}
             onDeleteClient={async (clientId) => {
               await deleteDoc(
-                doc(
-                  db,
-                  'artifacts',
-                  appId,
-                  'public',
-                  'data',
-                  'clients',
-                  clientId
-                )
+                doc(db, 'artifacts', appId, 'public', 'data', 'clients', clientId)
               );
               notify('Cliente removida.');
             }}
             onQuickSchedule={(clientObj) => {
               setApptPrefill({
                 clientName: clientObj.name,
-                clientPhone: clientObj.phone,
+                clientPhone: clientObj.phone
               });
               setIsNewApptOpen(true);
             }}
@@ -1187,19 +1181,10 @@ export default function App() {
               d.setDate(d.getDate() + days);
               setFinanceWeekRefDate(toISODate(d));
             }}
-            onResetFinanceWeek={() =>
-              setFinanceWeekRefDate(toISODate(new Date()))
-            }
+            onResetFinanceWeek={() => setFinanceWeekRefDate(toISODate(new Date()))}
             onConfirmPayout={async (item) => {
               await addDoc(
-                collection(
-                  db,
-                  'artifacts',
-                  appId,
-                  'public',
-                  'data',
-                  'transactions'
-                ),
+                collection(db, 'artifacts', appId, 'public', 'data', 'transactions'),
                 {
                   type: 'payout_in',
                   professionalId: item.professional.id,
@@ -1207,40 +1192,25 @@ export default function App() {
                   description: `Repasse Semanal 50% - ${item.professional.shortName}`,
                   amount: item.remainingToPay,
                   date: toISODate(new Date()),
-                  createdAt: new Date().toISOString(),
+                  createdAt: new Date().toISOString()
                 }
               );
               notify(`Repasse de ${item.professional.shortName} baixado!`);
             }}
             onAddExpense={async (expData) => {
               await addDoc(
-                collection(
-                  db,
-                  'artifacts',
-                  appId,
-                  'public',
-                  'data',
-                  'transactions'
-                ),
+                collection(db, 'artifacts', appId, 'public', 'data', 'transactions'),
                 {
                   type: 'expense',
                   ...expData,
-                  createdAt: new Date().toISOString(),
+                  createdAt: new Date().toISOString()
                 }
               );
               notify('Despesa lançada no caixa!');
             }}
             onDeleteTransaction={async (txId) => {
               await deleteDoc(
-                doc(
-                  db,
-                  'artifacts',
-                  appId,
-                  'public',
-                  'data',
-                  'transactions',
-                  txId
-                )
+                doc(db, 'artifacts', appId, 'public', 'data', 'transactions', txId)
               );
               notify('Lançamento removido.');
             }}
@@ -1290,9 +1260,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('agenda')}
             className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-              activeTab === 'agenda'
-                ? 'text-[#231F20] font-extrabold'
-                : 'text-[#8A716A]'
+              activeTab === 'agenda' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
             }`}
           >
             <Calendar className="w-5 h-5" />
@@ -1302,9 +1270,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('clientes')}
             className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-              activeTab === 'clientes'
-                ? 'text-[#231F20] font-extrabold'
-                : 'text-[#8A716A]'
+              activeTab === 'clientes' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
             }`}
           >
             <Users className="w-5 h-5" />
@@ -1322,9 +1288,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('desempenho')}
             className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-              activeTab === 'desempenho'
-                ? 'text-[#231F20] font-extrabold'
-                : 'text-[#8A716A]'
+              activeTab === 'desempenho' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
             }`}
           >
             <BarChart3 className="w-5 h-5" />
@@ -1335,9 +1299,7 @@ export default function App() {
             <button
               onClick={() => setActiveTab('financeiro')}
               className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-                activeTab === 'financeiro'
-                  ? 'text-[#231F20] font-extrabold'
-                  : 'text-[#8A716A]'
+                activeTab === 'financeiro' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
               }`}
             >
               <Wallet className="w-5 h-5" />
@@ -1385,15 +1347,7 @@ export default function App() {
           onClose={() => setSelectedAppt(null)}
           onUpdateStatus={async (newStatus) => {
             await updateDoc(
-              doc(
-                db,
-                'artifacts',
-                appId,
-                'public',
-                'data',
-                'appointments',
-                selectedAppt.id
-              ),
+              doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id),
               { status: newStatus }
             );
             setSelectedAppt(null);
@@ -1405,15 +1359,7 @@ export default function App() {
           }}
           onDelete={async () => {
             await deleteDoc(
-              doc(
-                db,
-                'artifacts',
-                appId,
-                'public',
-                'data',
-                'appointments',
-                selectedAppt.id
-              )
+              doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id)
             );
             setSelectedAppt(null);
             notify('Agendamento excluído.');
@@ -1447,7 +1393,7 @@ function AgendaGendoView({
   blocks,
   onClickEmptySlot,
   onSelectAppointment,
-  onDeleteBlock,
+  onDeleteBlock
 }) {
   const [nowMinutes, setNowMinutes] = useState(() => {
     const now = new Date();
@@ -1468,10 +1414,7 @@ function AgendaGendoView({
   }, [profFilter]);
 
   const dayAppointments = useMemo(
-    () =>
-      appointments.filter(
-        (a) => a.date === selectedDate && a.status !== 'canceled'
-      ),
+    () => appointments.filter((a) => a.date === selectedDate && a.status !== 'canceled'),
     [appointments, selectedDate]
   );
 
@@ -1483,9 +1426,7 @@ function AgendaGendoView({
   const gridHeightPx = TOTAL_GRID_MINUTES * PIXELS_PER_MINUTE;
   const isToday = selectedDate === toISODate(new Date());
   const showTimeLine =
-    isToday &&
-    nowMinutes >= START_HOUR_MINUTES &&
-    nowMinutes <= END_HOUR_MINUTES;
+    isToday && nowMinutes >= START_HOUR_MINUTES && nowMinutes <= END_HOUR_MINUTES;
   const timeLineTop = (nowMinutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
 
   const shiftWeek = (daysOffset) => {
@@ -1544,12 +1485,8 @@ function AgendaGendoView({
                     : 'bg-[#FFF6F7] hover:bg-[#FADADD]/50 text-[#231F20]'
                 }`}
               >
-                <span className="text-[10px] font-bold uppercase opacity-80">
-                  {day.dayName}
-                </span>
-                <span className="text-sm font-extrabold mt-0.5">
-                  {day.dayNumber}
-                </span>
+                <span className="text-[10px] font-bold uppercase opacity-80">{day.dayName}</span>
+                <span className="text-sm font-extrabold mt-0.5">{day.dayNumber}</span>
               </button>
             );
           })}
@@ -1591,7 +1528,7 @@ function AgendaGendoView({
             <div
               className="grid"
               style={{
-                gridTemplateColumns: `repeat(${displayedProfessionals.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${displayedProfessionals.length}, minmax(0, 1fr))`
               }}
             >
               {displayedProfessionals.map((prof) => (
@@ -1612,14 +1549,10 @@ function AgendaGendoView({
             </div>
           </div>
 
-          <div
-            className="grid grid-cols-[58px_1fr] relative"
-            style={{ height: `${gridHeightPx}px` }}
-          >
+          <div className="grid grid-cols-[58px_1fr] relative" style={{ height: `${gridHeightPx}px` }}>
             <div className="relative border-r border-[#F3D8DC] bg-[#FFFDFD]">
               {HOUR_TICKS.map((tick) => {
-                const topPx =
-                  (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
+                const topPx = (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
                 return (
                   <div
                     key={tick.minutes}
@@ -1643,12 +1576,11 @@ function AgendaGendoView({
             <div
               className="grid relative"
               style={{
-                gridTemplateColumns: `repeat(${displayedProfessionals.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${displayedProfessionals.length}, minmax(0, 1fr))`
               }}
             >
               {HOUR_TICKS.map((tick) => {
-                const topPx =
-                  (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
+                const topPx = (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
                 return (
                   <div
                     key={tick.minutes}
@@ -1663,25 +1595,18 @@ function AgendaGendoView({
               <div
                 style={{
                   top: 0,
-                  height: `${
-                    (CORE_START_MINUTES - START_HOUR_MINUTES) *
-                    PIXELS_PER_MINUTE
-                  }px`,
+                  height: `${(CORE_START_MINUTES - START_HOUR_MINUTES) * PIXELS_PER_MINUTE}px`,
                   backgroundImage:
-                    'repeating-linear-gradient(45deg, rgba(250,218,221,0.22), rgba(250,218,221,0.22) 6px, transparent 6px, transparent 12px)',
+                    'repeating-linear-gradient(45deg, rgba(250,218,221,0.22), rgba(250,218,221,0.22) 6px, transparent 6px, transparent 12px)'
                 }}
                 className="absolute inset-x-0 pointer-events-none z-0"
               />
               <div
                 style={{
-                  top: `${
-                    (CORE_END_MINUTES - START_HOUR_MINUTES) * PIXELS_PER_MINUTE
-                  }px`,
-                  height: `${
-                    (END_HOUR_MINUTES - CORE_END_MINUTES) * PIXELS_PER_MINUTE
-                  }px`,
+                  top: `${(CORE_END_MINUTES - START_HOUR_MINUTES) * PIXELS_PER_MINUTE}px`,
+                  height: `${(END_HOUR_MINUTES - CORE_END_MINUTES) * PIXELS_PER_MINUTE}px`,
                   backgroundImage:
-                    'repeating-linear-gradient(45deg, rgba(250,218,221,0.22), rgba(250,218,221,0.22) 6px, transparent 6px, transparent 12px)',
+                    'repeating-linear-gradient(45deg, rgba(250,218,221,0.22), rgba(250,218,221,0.22) 6px, transparent 6px, transparent 12px)'
                 }}
                 className="absolute inset-x-0 pointer-events-none z-0"
               />
@@ -1699,12 +1624,8 @@ function AgendaGendoView({
               )}
 
               {displayedProfessionals.map((prof) => {
-                const profAppts = dayAppointments.filter(
-                  (a) => a.professionalId === prof.id
-                );
-                const profBlocks = dayBlocks.filter(
-                  (b) => b.professionalId === prof.id
-                );
+                const profAppts = dayAppointments.filter((a) => a.professionalId === prof.id);
+                const profBlocks = dayBlocks.filter((b) => b.professionalId === prof.id);
 
                 return (
                   <div
@@ -1712,8 +1633,7 @@ function AgendaGendoView({
                     className="relative border-r border-[#F3D8DC] last:border-r-0 h-full"
                   >
                     {HOUR_TICKS.slice(0, -1).map((tick) => {
-                      const topPx =
-                        (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
+                      const topPx = (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
                       const heightPx = 30 * PIXELS_PER_MINUTE;
                       return (
                         <button
@@ -1738,10 +1658,7 @@ function AgendaGendoView({
                         0,
                         (startMin - START_HOUR_MINUTES) * PIXELS_PER_MINUTE
                       );
-                      const heightPx = Math.max(
-                        28,
-                        (endMin - startMin) * PIXELS_PER_MINUTE
-                      );
+                      const heightPx = Math.max(28, (endMin - startMin) * PIXELS_PER_MINUTE);
 
                       return (
                         <div
@@ -1750,15 +1667,13 @@ function AgendaGendoView({
                             top: `${topPx}px`,
                             height: `${heightPx}px`,
                             backgroundImage:
-                              'repeating-linear-gradient(-45deg, #525B66, #525B66 8px, #47505A 8px, #47505A 16px)',
+                              'repeating-linear-gradient(-45deg, #525B66, #525B66 8px, #47505A 8px, #47505A 16px)'
                           }}
                           className="absolute inset-x-1 rounded-xl p-2 text-white shadow-xs z-10 flex flex-col justify-between overflow-hidden"
                         >
                           <div>
                             <p className="text-[10px] font-bold opacity-90">
-                              {blk.fullDay
-                                ? 'Dia Inteiro'
-                                : `${blk.startTime} - ${blk.endTime}`}
+                              {blk.fullDay ? 'Dia Inteiro' : `${blk.startTime} - ${blk.endTime}`}
                             </p>
                             <p className="text-xs font-extrabold truncate">
                               Bloqueio - {blk.reason}
@@ -1783,10 +1698,7 @@ function AgendaGendoView({
                         0,
                         (startMin - START_HOUR_MINUTES) * PIXELS_PER_MINUTE
                       );
-                      const heightPx = Math.max(
-                        36,
-                        dur * PIXELS_PER_MINUTE - 2
-                      );
+                      const heightPx = Math.max(36, dur * PIXELS_PER_MINUTE - 2);
 
                       const cardStyle =
                         appt.status === 'completed'
@@ -1817,9 +1729,7 @@ function AgendaGendoView({
                             <p className="text-xs font-extrabold truncate mt-0.5">
                               {appt.clientName}
                             </p>
-                            <p className="text-[11px] opacity-90 truncate">
-                              {appt.serviceName}
-                            </p>
+                            <p className="text-[11px] opacity-90 truncate">{appt.serviceName}</p>
                           </div>
 
                           {dur >= 60 && (
@@ -1858,7 +1768,7 @@ function ClientesView({
   onAddClient,
   onBulkImport,
   onDeleteClient,
-  onQuickSchedule,
+  onQuickSchedule
 }) {
   const [search, setSearch] = useState('');
   const [newName, setNewName] = useState('');
@@ -1867,14 +1777,11 @@ function ClientesView({
 
   const filteredClients = useMemo(() => {
     const q = search.toLowerCase().trim();
-    const list = [...clients].sort((a, b) =>
-      (a.name || '').localeCompare(b.name || '')
-    );
+    const list = [...clients].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     if (!q) return list;
     return list.filter(
       (c) =>
-        (c.name || '').toLowerCase().includes(q) ||
-        (c.phone || '').toLowerCase().includes(q)
+        (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q)
     );
   }, [clients, search]);
 
@@ -1882,12 +1789,9 @@ function ClientesView({
     <div className="space-y-4">
       <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-extrabold text-[#231F20]">
-            Base de Clientes Inspire-se
-          </h2>
+          <h2 className="text-base font-extrabold text-[#231F20]">Base de Clientes Inspire-se</h2>
           <p className="text-xs text-[#8A716A]">
-            {clients.length} clientes cadastradas para autopreenchimento na
-            agenda
+            {clients.length} clientes cadastradas para autopreenchimento na agenda
           </p>
         </div>
 
@@ -1950,16 +1854,14 @@ function ClientesView({
         </div>
 
         {filteredClients.length === 0 ? (
-          <p className="text-center text-xs text-[#8A716A] py-6">
-            Nenhuma cliente encontrada.
-          </p>
+          <p className="text-center text-xs text-[#8A716A] py-6">Nenhuma cliente encontrada.</p>
         ) : (
           <div className="divide-y divide-[#F3EAE8]">
             {filteredClients.map((c) => {
               const visits = appointments.filter(
                 (a) =>
-                  (a.clientName || '').toLowerCase() ===
-                    (c.name || '').toLowerCase() && a.status !== 'canceled'
+                  (a.clientName || '').toLowerCase() === (c.name || '').toLowerCase() &&
+                  a.status !== 'canceled'
               ).length;
 
               return (
@@ -1968,12 +1870,9 @@ function ClientesView({
                   className="py-3 flex flex-wrap items-center justify-between gap-2"
                 >
                   <div>
-                    <p className="text-xs font-extrabold text-[#231F20]">
-                      {c.name}
-                    </p>
+                    <p className="text-xs font-extrabold text-[#231F20]">{c.name}</p>
                     <p className="text-[11px] text-[#8A716A]">
-                      {formatPhoneDisplay(c.phone) || 'Sem telefone'} • {visits}{' '}
-                      agendamento(s)
+                      {formatPhoneDisplay(c.phone) || 'Sem telefone'} • {visits} agendamento(s)
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -2026,30 +1925,23 @@ function DesempenhoView({
   weekEndISO,
   onShiftPerfWeek,
   onResetPerfWeek,
-  onNotify,
+  onNotify
 }) {
   const isProf = activeProfile.role === 'professional';
   const isReception = activeProfile.role === 'reception';
   const isMaster = activeProfile.role === 'master';
 
   const [reportScope, setReportScope] = useState('weekly');
-  const [selectedMonth, setSelectedMonth] = useState(() =>
-    toISODate(new Date()).slice(0, 7)
-  );
+  const [selectedMonth, setSelectedMonth] = useState(() => toISODate(new Date()).slice(0, 7));
 
   const filteredAppts = useMemo(() => {
     if (isProf) {
-      return weekAppointments.filter(
-        (a) => a.professionalId === activeProfile.id
-      );
+      return weekAppointments.filter((a) => a.professionalId === activeProfile.id);
     }
     return weekAppointments;
   }, [isProf, weekAppointments, activeProfile.id]);
 
-  const expectedTotal = filteredAppts.reduce(
-    (s, a) => s + Number(a.price || 0),
-    0
-  );
+  const expectedTotal = filteredAppts.reduce((s, a) => s + Number(a.price || 0), 0);
   const completedTotal = filteredAppts
     .filter((a) => a.status === 'completed')
     .reduce((s, a) => s + Number(a.price || 0), 0);
@@ -2064,9 +1956,7 @@ function DesempenhoView({
       (a.status === 'completed' || a.status === 'confirmed')
   ).length;
 
-  const avgClientsPerDay = (
-    filteredAppts.length / Math.max(1, weekDays.length)
-  ).toFixed(1);
+  const avgClientsPerDay = (filteredAppts.length / Math.max(1, weekDays.length)).toFixed(1);
 
   const dailyChartData = useMemo(() => {
     return weekDays.map((day) => {
@@ -2076,15 +1966,13 @@ function DesempenhoView({
         .filter((a) => a.status === 'completed')
         .reduce((s, a) => s + Number(a.price || 0), 0);
       const countTotal = dayList.length;
-      const countCompleted = dayList.filter(
-        (a) => a.status === 'completed'
-      ).length;
+      const countCompleted = dayList.filter((a) => a.status === 'completed').length;
       return {
         label: day.dayName,
         expected,
         realized,
         countTotal,
-        countCompleted,
+        countCompleted
       };
     });
   }, [weekDays, filteredAppts]);
@@ -2094,12 +1982,8 @@ function DesempenhoView({
     : Math.max(...dailyChartData.map((d) => d.expected), 100);
 
   const statusCounts = useMemo(() => {
-    const completed = filteredAppts.filter(
-      (a) => a.status === 'completed'
-    ).length;
-    const confirmed = filteredAppts.filter(
-      (a) => a.status === 'confirmed'
-    ).length;
+    const completed = filteredAppts.filter((a) => a.status === 'completed').length;
+    const confirmed = filteredAppts.filter((a) => a.status === 'confirmed').length;
     const pending = filteredAppts.filter((a) => a.status === 'pending').length;
     const total = Math.max(1, completed + confirmed + pending);
     return {
@@ -2109,28 +1993,21 @@ function DesempenhoView({
       total,
       pctCompleted: Math.round((completed / total) * 100),
       pctConfirmed: Math.round((confirmed / total) * 100),
-      pctPending: Math.round((pending / total) * 100),
+      pctPending: Math.round((pending / total) * 100)
     };
   }, [filteredAppts]);
 
   const donutGradient = `conic-gradient(
     #231F20 0% ${statusCounts.pctCompleted}%,
-    #10b981 ${statusCounts.pctCompleted}% ${
-    statusCounts.pctCompleted + statusCounts.pctConfirmed
-  }%,
+    #10b981 ${statusCounts.pctCompleted}% ${statusCounts.pctCompleted + statusCounts.pctConfirmed}%,
     #fbbf24 ${statusCounts.pctCompleted + statusCounts.pctConfirmed}% 100%
   )`;
 
   const sortedRanking = useMemo(() => {
-    return [...weeklySummary].sort(
-      (a, b) => b.totalClientsWeek - a.totalClientsWeek
-    );
+    return [...weeklySummary].sort((a, b) => b.totalClientsWeek - a.totalClientsWeek);
   }, [weeklySummary]);
 
-  const maxRankingClients = Math.max(
-    ...sortedRanking.map((r) => r.totalClientsWeek),
-    1
-  );
+  const maxRankingClients = Math.max(...sortedRanking.map((r) => r.totalClientsWeek), 1);
 
   const periodReportData = useMemo(() => {
     const [yearStr, monthStr] = selectedMonth.split('-');
@@ -2147,12 +2024,10 @@ function DesempenhoView({
       const qEndMonth = qStartMonth + 2;
       startISO = `${year}-${String(qStartMonth).padStart(2, '0')}-01`;
       endISO = `${year}-${String(qEndMonth).padStart(2, '0')}-31`;
-      periodLabel = `${quarterIndex + 1}º Trimestre/${year} (${String(
-        qStartMonth
-      ).padStart(2, '0')}/${year} a ${String(qEndMonth).padStart(
+      periodLabel = `${quarterIndex + 1}º Trimestre/${year} (${String(qStartMonth).padStart(
         2,
         '0'
-      )}/${year})`;
+      )}/${year} a ${String(qEndMonth).padStart(2, '0')}/${year})`;
     }
 
     const periodAppts = appointments.filter(
@@ -2164,14 +2039,8 @@ function DesempenhoView({
     );
 
     const completedAppts = periodAppts.filter((a) => a.status === 'completed');
-    const totalGross = completedAppts.reduce(
-      (s, a) => s + Number(a.price || 0),
-      0
-    );
-    const expectedGross = periodAppts.reduce(
-      (s, a) => s + Number(a.price || 0),
-      0
-    );
+    const totalGross = completedAppts.reduce((s, a) => s + Number(a.price || 0), 0);
+    const expectedGross = periodAppts.reduce((s, a) => s + Number(a.price || 0), 0);
     const studioNet = totalGross * 0.5;
 
     const byProf = PROFESSIONALS.map((p) => {
@@ -2183,7 +2052,7 @@ function DesempenhoView({
         totalCount: list.length,
         doneCount: done.length,
         gross,
-        studioShare: gross * 0.5,
+        studioShare: gross * 0.5
       };
     });
 
@@ -2208,47 +2077,33 @@ function DesempenhoView({
       expectedGross,
       studioNet,
       byProf,
-      byService,
+      byService
     };
   }, [appointments, selectedMonth, reportScope, isProf, activeProfile.id]);
 
   const weeklyWhatsAppReportText = useMemo(() => {
     const studioTotalCount = weekAppointments.length;
-    const studioCompletedCount = weekAppointments.filter(
-      (a) => a.status === 'completed'
-    ).length;
-    const studioGrossCompleted = weeklySummary.reduce(
-      (s, i) => s + i.completedGross,
-      0
-    );
-    const studioGrossExpected = weeklySummary.reduce(
-      (s, i) => s + i.expectedGross,
-      0
-    );
+    const studioCompletedCount = weekAppointments.filter((a) => a.status === 'completed').length;
+    const studioGrossCompleted = weeklySummary.reduce((s, i) => s + i.completedGross, 0);
+    const studioGrossExpected = weeklySummary.reduce((s, i) => s + i.expectedGross, 0);
     const studioFinalReceivable = studioGrossCompleted * 0.5;
 
     const lines = [
       `*RELATORIO SEMANAL - INSPIRE-SE NAILS STUDIO*`,
-      `Periodo: ${formatShortDateBR(weekStartISO)} a ${formatShortDateBR(
-        weekEndISO
-      )}`,
+      `Periodo: ${formatShortDateBR(weekStartISO)} a ${formatShortDateBR(weekEndISO)}`,
       ``,
       `*RESUMO GERAL DO ESTUDIO:*`,
       `- Atendimentos na semana: ${studioTotalCount} (${studioCompletedCount} concluidos)`,
       `- Faturamento bruto concluido: ${formatCurrency(studioGrossCompleted)}`,
       `- Expectativa total da semana: ${formatCurrency(studioGrossExpected)}`,
-      `- *Valor final a receber pelo estudio (50%): ${formatCurrency(
-        studioFinalReceivable
-      )}*`,
+      `- *Valor final a receber pelo estudio (50%): ${formatCurrency(studioFinalReceivable)}*`,
       ``,
-      `*DETALHAMENTO POR PROFISSIONAL:*`,
+      `*DETALHAMENTO POR PROFISSIONAL:*`
     ];
 
     weeklySummary.forEach((item) => {
       lines.push(
-        `- *${item.professional.shortName}:* ${item.totalClientsWeek} atend. (${
-          item.completedCount
-        } concl.) | Bruto: ${formatCurrency(
+        `- *${item.professional.shortName}:* ${item.totalClientsWeek} atend. (${item.completedCount} concl.) | Bruto: ${formatCurrency(
           item.completedGross
         )} | *Repasse Domingo: ${formatCurrency(item.studioShareCompleted)}*`
       );
@@ -2264,9 +2119,7 @@ function DesempenhoView({
   }, []);
 
   const handleSendWeeklyReportWhatsApp = () => {
-    const url = `https://wa.me/?text=${encodeURIComponent(
-      weeklyWhatsAppReportText
-    )}`;
+    const url = `https://wa.me/?text=${encodeURIComponent(weeklyWhatsAppReportText)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -2286,11 +2139,9 @@ function DesempenhoView({
       )} a ${formatShortDateBR(weekEndISO)}):`,
       `- Atendimentos realizados: ${item.completedCount} (de ${item.totalClientsWeek} agendados)`,
       `- Faturamento bruto: ${formatCurrency(item.completedGross)}`,
-      `- *Valor do repasse ao estudio (50%): ${formatCurrency(
-        item.studioShareCompleted
-      )}*`,
+      `- *Valor do repasse ao estudio (50%): ${formatCurrency(item.studioShareCompleted)}*`,
       ``,
-      `Lembrete do acerto semanal de domingo. Obrigado!`,
+      `Lembrete do acerto semanal de domingo. Obrigado!`
     ].join('\n');
 
     const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -2359,9 +2210,7 @@ function DesempenhoView({
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#8A716A]">
-                Referência:
-              </span>
+              <span className="text-xs font-bold text-[#8A716A]">Referência:</span>
               <input
                 type="month"
                 value={selectedMonth}
@@ -2381,9 +2230,9 @@ function DesempenhoView({
             </p>
             <h2 className="text-xl font-extrabold mt-0.5">
               {isProf
-                ? `Desempenho ${
-                    reportScope === 'monthly' ? 'Mensal' : 'Trimestral'
-                  } • ${activeProfile.shortName}`
+                ? `Desempenho ${reportScope === 'monthly' ? 'Mensal' : 'Trimestral'} • ${
+                    activeProfile.shortName
+                  }`
                 : `Relatório ${
                     reportScope === 'monthly' ? 'Mensal' : 'Trimestral'
                   } • Inspire-se`}
@@ -2392,9 +2241,7 @@ function DesempenhoView({
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-              <p className="text-[11px] font-bold text-[#8A716A] uppercase">
-                Total Atendimentos
-              </p>
+              <p className="text-[11px] font-bold text-[#8A716A] uppercase">Total Atendimentos</p>
               <p className="text-xl font-extrabold text-[#231F20] mt-1">
                 {periodReportData.totalCount}
               </p>
@@ -2412,9 +2259,7 @@ function DesempenhoView({
                   <p className="text-xl font-extrabold text-emerald-700 mt-1">
                     {formatCurrency(periodReportData.totalGross)}
                   </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    Bruto no período
-                  </p>
+                  <p className="text-[11px] text-[#8A716A] mt-0.5">Bruto no período</p>
                 </div>
 
                 <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
@@ -2424,26 +2269,19 @@ function DesempenhoView({
                   <p className="text-xl font-extrabold text-[#231F20] mt-1">
                     {formatCurrency(periodReportData.studioNet)}
                   </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    Líquido 50/50
-                  </p>
+                  <p className="text-[11px] text-[#8A716A] mt-0.5">Líquido 50/50</p>
                 </div>
 
                 <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-                  <p className="text-[11px] font-bold text-[#6D5959] uppercase">
-                    Ticket Médio
-                  </p>
+                  <p className="text-[11px] font-bold text-[#6D5959] uppercase">Ticket Médio</p>
                   <p className="text-xl font-extrabold text-[#231F20] mt-1">
                     {formatCurrency(
                       periodReportData.doneCount > 0
-                        ? periodReportData.totalGross /
-                            periodReportData.doneCount
+                        ? periodReportData.totalGross / periodReportData.doneCount
                         : 0
                     )}
                   </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    Por atendimento
-                  </p>
+                  <p className="text-[11px] text-[#8A716A] mt-0.5">Por atendimento</p>
                 </div>
               </>
             )}
@@ -2461,9 +2299,7 @@ function DesempenhoView({
                     className="py-2.5 flex items-center justify-between text-xs"
                   >
                     <div>
-                      <p className="font-extrabold text-[#231F20]">
-                        {row.prof.shortName}
-                      </p>
+                      <p className="font-extrabold text-[#231F20]">{row.prof.shortName}</p>
                       <p className="text-[#8A716A]">
                         {row.doneCount} concluídos de {row.totalCount} agendados
                       </p>
@@ -2495,10 +2331,7 @@ function DesempenhoView({
             ) : (
               <div className="divide-y divide-[#F3EAE8]">
                 {periodReportData.byService.map((srv) => (
-                  <div
-                    key={srv.name}
-                    className="py-2.5 flex items-center justify-between text-xs"
-                  >
+                  <div key={srv.name} className="py-2.5 flex items-center justify-between text-xs">
                     <span className="font-bold text-[#231F20]">
                       {srv.name} ({srv.count}x)
                     </span>
@@ -2517,8 +2350,7 @@ function DesempenhoView({
         <>
           <div className="bg-[#231F20] text-white p-5 rounded-3xl shadow-sm">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#FADADD]">
-              Semana {formatShortDateBR(weekStartISO)} a{' '}
-              {formatShortDateBR(weekEndISO)}
+              Semana {formatShortDateBR(weekStartISO)} a {formatShortDateBR(weekEndISO)}
             </p>
             <h2 className="text-xl font-extrabold mt-0.5">
               {isProf
@@ -2542,8 +2374,8 @@ function DesempenhoView({
                     Resumo Semanal para WhatsApp & Cobrança de Domingo
                   </h3>
                   <p className="text-xs text-[#8A716A]">
-                    Consolidado com total de atendimentos, faturamento bruto,
-                    repasse de cada profissional e valor final do estúdio.
+                    Consolidado com total de atendimentos, faturamento bruto, repasse de cada
+                    profissional e valor final do estúdio.
                   </p>
                 </div>
 
@@ -2567,8 +2399,7 @@ function DesempenhoView({
 
               <div className="p-3 rounded-2xl bg-[#FFF6F7] border border-[#F3D8DC] space-y-2">
                 <p className="text-[11px] font-extrabold uppercase text-[#231F20]">
-                  Enviar Lembrete Individual de Acerto (Domingo) por
-                  Profissional:
+                  Enviar Lembrete Individual de Acerto (Domingo) por Profissional:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {weeklySummary.map((item) => (
@@ -2598,46 +2429,30 @@ function DesempenhoView({
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-              <p className="text-[11px] font-bold text-[#8A716A] uppercase">
-                Clientes na Semana
-              </p>
-              <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                {filteredAppts.length}
-              </p>
+              <p className="text-[11px] font-bold text-[#8A716A] uppercase">Clientes na Semana</p>
+              <p className="text-xl font-extrabold text-[#231F20] mt-1">{filteredAppts.length}</p>
               <p className="text-[11px] text-[#8A716A] mt-0.5">
                 {statusCounts.completed} concluídos
               </p>
             </div>
 
             <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-              <p className="text-[11px] font-bold text-[#8A716A] uppercase">
-                Últimos 30 Dias
-              </p>
-              <p className="text-xl font-extrabold text-[#B56576] mt-1">
-                {last30Clients}
-              </p>
-              <p className="text-[11px] text-[#8A716A] mt-0.5">
-                Atendimentos realizados
-              </p>
+              <p className="text-[11px] font-bold text-[#8A716A] uppercase">Últimos 30 Dias</p>
+              <p className="text-xl font-extrabold text-[#B56576] mt-1">{last30Clients}</p>
+              <p className="text-[11px] text-[#8A716A] mt-0.5">Atendimentos realizados</p>
             </div>
 
             {isReception ? (
               <>
                 <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-                  <p className="text-[11px] font-bold text-emerald-700 uppercase">
-                    Média Diária
-                  </p>
+                  <p className="text-[11px] font-bold text-emerald-700 uppercase">Média Diária</p>
                   <p className="text-xl font-extrabold text-emerald-700 mt-1">
                     {avgClientsPerDay}
                   </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    Clientes por dia
-                  </p>
+                  <p className="text-[11px] text-[#8A716A] mt-0.5">Clientes por dia</p>
                 </div>
                 <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
-                  <p className="text-[11px] font-bold text-[#231F20] uppercase">
-                    Confirmados
-                  </p>
+                  <p className="text-[11px] font-bold text-[#231F20] uppercase">Confirmados</p>
                   <p className="text-xl font-extrabold text-[#231F20] mt-1">
                     {statusCounts.confirmed + statusCounts.completed}
                   </p>
@@ -2655,9 +2470,7 @@ function DesempenhoView({
                   <p className="text-xl font-extrabold text-[#231F20] mt-1">
                     {formatCurrency(expectedTotal)}
                   </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    Bruto agendado
-                  </p>
+                  <p className="text-[11px] text-[#8A716A] mt-0.5">Bruto agendado</p>
                 </div>
 
                 <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
@@ -2667,9 +2480,7 @@ function DesempenhoView({
                   <p className="text-xl font-extrabold text-[#231F20] mt-1">
                     {formatCurrency(completedTotal)}
                   </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    Já finalizado
-                  </p>
+                  <p className="text-[11px] text-[#8A716A] mt-0.5">Já finalizado</p>
                 </div>
               </>
             )}
@@ -2684,9 +2495,7 @@ function DesempenhoView({
                       ? 'Volume de Atendimentos por Dia'
                       : 'Expectativa vs. Bruto Concluído na Semana'}
                   </h3>
-                  <p className="text-xs text-[#8A716A]">
-                    Acompanhamento diário da semana
-                  </p>
+                  <p className="text-xs text-[#8A716A]">Acompanhamento diário da semana</p>
                 </div>
                 <div className="flex items-center gap-3 text-[11px] font-bold">
                   <span className="flex items-center gap-1 text-[#8A716A]">
@@ -2707,33 +2516,22 @@ function DesempenhoView({
                   const expPct = Math.round((valExp / maxBarVal) * 100);
                   const realPct = Math.round((valReal / maxBarVal) * 100);
                   return (
-                    <div
-                      key={d.label}
-                      className="flex-1 flex flex-col items-center gap-1.5 h-full"
-                    >
+                    <div key={d.label} className="flex-1 flex flex-col items-center gap-1.5 h-full">
                       <div className="w-full flex-1 flex items-end justify-center gap-1">
                         <div
                           style={{ height: `${Math.max(6, expPct)}%` }}
-                          title={`Previsto: ${
-                            isReception
-                              ? d.countTotal
-                              : formatCurrency(d.expected)
-                          }`}
+                          title={`Previsto: ${isReception ? d.countTotal : formatCurrency(d.expected)}`}
                           className="w-3 sm:w-4 bg-[#FADADD] rounded-t-lg transition-all duration-500"
                         />
                         <div
                           style={{ height: `${Math.max(4, realPct)}%` }}
                           title={`Concluído: ${
-                            isReception
-                              ? d.countCompleted
-                              : formatCurrency(d.realized)
+                            isReception ? d.countCompleted : formatCurrency(d.realized)
                           }`}
                           className="w-3 sm:w-4 bg-[#231F20] rounded-t-lg transition-all duration-500"
                         />
                       </div>
-                      <span className="text-[11px] font-extrabold text-[#231F20]">
-                        {d.label}
-                      </span>
+                      <span className="text-[11px] font-extrabold text-[#231F20]">{d.label}</span>
                     </div>
                   );
                 })}
@@ -2742,12 +2540,8 @@ function DesempenhoView({
 
             <div className="bg-white p-5 rounded-3xl border border-[#E8D8D5] flex flex-col justify-between space-y-4">
               <div>
-                <h3 className="font-extrabold text-sm text-[#231F20]">
-                  Status da Agenda
-                </h3>
-                <p className="text-xs text-[#8A716A]">
-                  Proporção dos horários da semana
-                </p>
+                <h3 className="font-extrabold text-sm text-[#231F20]">Status da Agenda</h3>
+                <p className="text-xs text-[#8A716A]">Proporção dos horários da semana</p>
               </div>
 
               <div className="flex items-center justify-center py-2">
@@ -2759,9 +2553,7 @@ function DesempenhoView({
                     <span className="text-lg font-extrabold text-[#231F20]">
                       {filteredAppts.length}
                     </span>
-                    <span className="text-[10px] font-bold text-[#8A716A]">
-                      Horários
-                    </span>
+                    <span className="text-[10px] font-bold text-[#8A716A]">Horários</span>
                   </div>
                 </div>
               </div>
@@ -2769,8 +2561,7 @@ function DesempenhoView({
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 font-bold text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#231F20]" />{' '}
-                    Concluídos
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#231F20]" /> Concluídos
                   </span>
                   <span className="font-extrabold">
                     {statusCounts.completed} ({statusCounts.pctCompleted}%)
@@ -2778,8 +2569,7 @@ function DesempenhoView({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 font-bold text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />{' '}
-                    Confirmados
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Confirmados
                   </span>
                   <span className="font-extrabold">
                     {statusCounts.confirmed} ({statusCounts.pctConfirmed}%)
@@ -2787,8 +2577,7 @@ function DesempenhoView({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 font-bold text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />{' '}
-                    Aguardando
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> Aguardando
                   </span>
                   <span className="font-extrabold">
                     {statusCounts.pending} ({statusCounts.pctPending}%)
@@ -2811,9 +2600,7 @@ function DesempenhoView({
 
               <div className="space-y-3">
                 {sortedRanking.map((item, idx) => {
-                  const pct = Math.round(
-                    (item.totalClientsWeek / maxRankingClients) * 100
-                  );
+                  const pct = Math.round((item.totalClientsWeek / maxRankingClients) * 100);
                   return (
                     <div key={item.professional.id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
@@ -2822,19 +2609,14 @@ function DesempenhoView({
                         </span>
                         {isReception ? (
                           <span className="font-bold text-[#6D5959]">
-                            <strong>
-                              {item.totalClientsWeek} atendimentos
-                            </strong>{' '}
-                            ({item.completedCount} concluídos)
+                            <strong>{item.totalClientsWeek} atendimentos</strong> (
+                            {item.completedCount} concluídos)
                           </span>
                         ) : (
                           <span className="font-bold text-[#6D5959]">
-                            <strong>{item.totalClientsWeek} clientes</strong> •
-                            Bruto:{' '}
-                            <strong>
-                              {formatCurrency(item.completedGross)}
-                            </strong>{' '}
-                            / Prev: {formatCurrency(item.expectedGross)}
+                            <strong>{item.totalClientsWeek} clientes</strong> • Bruto:{' '}
+                            <strong>{formatCurrency(item.completedGross)}</strong> / Prev:{' '}
+                            {formatCurrency(item.expectedGross)}
                           </span>
                         )}
                       </div>
@@ -2842,7 +2624,7 @@ function DesempenhoView({
                         <div
                           style={{
                             width: `${pct}%`,
-                            backgroundColor: item.professional.dotColor,
+                            backgroundColor: item.professional.dotColor
                           }}
                           className="h-full rounded-full transition-all duration-500"
                         />
@@ -2873,7 +2655,7 @@ function FinanceiroView({
   onResetFinanceWeek,
   onConfirmPayout,
   onAddExpense,
-  onDeleteTransaction,
+  onDeleteTransaction
 }) {
   const isMaster = activeProfile.role === 'master';
   const [selectedServiceFilter, setSelectedServiceFilter] = useState('all');
@@ -2885,22 +2667,15 @@ function FinanceiroView({
   const filteredWeeklySummary = useMemo(() => {
     const visibleList = isMaster
       ? weeklySummary
-      : weeklySummary.filter(
-          (item) => item.professional.id === activeProfile.id
-        );
+      : weeklySummary.filter((item) => item.professional.id === activeProfile.id);
 
     return visibleList.map((item) => {
       const filteredItems =
         selectedServiceFilter === 'all'
           ? item.completedItems
-          : item.completedItems.filter(
-              (srv) => srv.serviceName === selectedServiceFilter
-            );
+          : item.completedItems.filter((srv) => srv.serviceName === selectedServiceFilter);
 
-      const filteredGross = filteredItems.reduce(
-        (s, a) => s + Number(a.price || 0),
-        0
-      );
+      const filteredGross = filteredItems.reduce((s, a) => s + Number(a.price || 0), 0);
       const filteredStudioShare = filteredGross * 0.5;
       const filteredProfShare = filteredGross * 0.5;
 
@@ -2909,20 +2684,14 @@ function FinanceiroView({
         filteredItems,
         filteredGross,
         filteredStudioShare,
-        filteredProfShare,
+        filteredProfShare
       };
     });
   }, [weeklySummary, isMaster, activeProfile.id, selectedServiceFilter]);
 
-  const totalWeekStudioReceivable = weeklySummary.reduce(
-    (s, i) => s + i.studioShare,
-    0
-  );
+  const totalWeekStudioReceivable = weeklySummary.reduce((s, i) => s + i.studioShare, 0);
   const totalWeekPaid = weeklySummary.reduce((s, i) => s + i.paidThisWeek, 0);
-  const totalWeekPending = weeklySummary.reduce(
-    (s, i) => s + i.remainingToPay,
-    0
-  );
+  const totalWeekPending = weeklySummary.reduce((s, i) => s + i.remainingToPay, 0);
 
   const totalPayoutsIn = transactions
     .filter((t) => t.type === 'payout_in')
@@ -2941,8 +2710,7 @@ function FinanceiroView({
               Fechamento Semanal (Seg a Sáb • Acerto Domingo)
             </p>
             <h2 className="text-base font-extrabold text-[#231F20]">
-              Semana {formatShortDateBR(weekStartISO)} a{' '}
-              {formatShortDateBR(weekEndISO)}
+              Semana {formatShortDateBR(weekStartISO)} a {formatShortDateBR(weekEndISO)}
             </h2>
           </div>
 
@@ -2999,42 +2767,28 @@ function FinanceiroView({
             <p className="text-lg font-extrabold text-[#231F20] mt-1">
               {formatCurrency(totalWeekStudioReceivable)}
             </p>
-            <p className="text-[11px] text-[#8A716A] mt-0.5">
-              50% dos concluídos
-            </p>
+            <p className="text-[11px] text-[#8A716A] mt-0.5">50% dos concluídos</p>
           </div>
 
           <div className="bg-emerald-50/70 p-4 rounded-3xl border border-emerald-200">
-            <p className="text-[11px] font-bold text-emerald-800 uppercase">
-              Já Pago (Semana)
-            </p>
+            <p className="text-[11px] font-bold text-emerald-800 uppercase">Já Pago (Semana)</p>
             <p className="text-lg font-extrabold text-emerald-700 mt-1">
               {formatCurrency(totalWeekPaid)}
             </p>
-            <p className="text-[11px] text-emerald-700/80 mt-0.5">
-              Confirmado no caixa
-            </p>
+            <p className="text-[11px] text-emerald-700/80 mt-0.5">Confirmado no caixa</p>
           </div>
 
           <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
-            <p className="text-[11px] font-bold text-[#231F20] uppercase">
-              Falta Receber
-            </p>
+            <p className="text-[11px] font-bold text-[#231F20] uppercase">Falta Receber</p>
             <p className="text-lg font-extrabold text-[#231F20] mt-1">
               {formatCurrency(totalWeekPending)}
             </p>
-            <p className="text-[11px] text-[#8A716A] mt-0.5">
-              Acerto de domingo
-            </p>
+            <p className="text-[11px] text-[#8A716A] mt-0.5">Acerto de domingo</p>
           </div>
 
           <div className="bg-[#231F20] text-white p-4 rounded-3xl">
-            <p className="text-[11px] font-bold text-[#FADADD] uppercase">
-              Saldo Caixa Líquido
-            </p>
-            <p className="text-lg font-extrabold mt-1">
-              {formatCurrency(netStudioBalance)}
-            </p>
+            <p className="text-[11px] font-bold text-[#FADADD] uppercase">Saldo Caixa Líquido</p>
+            <p className="text-lg font-extrabold mt-1">{formatCurrency(netStudioBalance)}</p>
             <p className="text-[11px] opacity-80 mt-0.5">Repasses - Despesas</p>
           </div>
         </div>
@@ -3062,39 +2816,33 @@ function FinanceiroView({
                     </h3>
                     <p className="text-xs text-[#8A716A]">
                       {item.filteredItems.length} atendimento(s) concluído(s)
-                      {selectedServiceFilter !== 'all'
-                        ? ` • ${selectedServiceFilter}`
-                        : ''}
+                      {selectedServiceFilter !== 'all' ? ` • ${selectedServiceFilter}` : ''}
                     </p>
                   </div>
                 </div>
 
-                {isMaster &&
-                  selectedServiceFilter === 'all' &&
-                  item.studioShare > 0 && (
-                    <div>
-                      {isPaid ? (
-                        <span className="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Semana Quitada
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => onConfirmPayout(item)}
-                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs"
-                        >
-                          Dar Baixa ({formatCurrency(item.remainingToPay)})
-                        </button>
-                      )}
-                    </div>
-                  )}
+                {isMaster && selectedServiceFilter === 'all' && item.studioShare > 0 && (
+                  <div>
+                    {isPaid ? (
+                      <span className="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Semana Quitada
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => onConfirmPayout(item)}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs"
+                      >
+                        Dar Baixa ({formatCurrency(item.remainingToPay)})
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[#FFF6F7] border border-[#F3D8DC] text-center">
                 <div>
-                  <p className="text-[10px] font-bold uppercase text-[#8A716A]">
-                    Bruto Semana
-                  </p>
+                  <p className="text-[10px] font-bold uppercase text-[#8A716A]">Bruto Semana</p>
                   <p className="text-sm font-extrabold text-[#231F20] mt-0.5">
                     {formatCurrency(item.filteredGross)}
                   </p>
@@ -3120,22 +2868,15 @@ function FinanceiroView({
               {item.filteredItems.length > 0 && (
                 <div className="divide-y divide-[#F3EAE8] text-xs">
                   {item.filteredItems.map((srv) => (
-                    <div
-                      key={srv.id}
-                      className="py-2 flex items-center justify-between"
-                    >
+                    <div key={srv.id} className="py-2 flex items-center justify-between">
                       <div>
-                        <span className="font-extrabold text-[#231F20]">
-                          {srv.clientName}
-                        </span>
+                        <span className="font-extrabold text-[#231F20]">{srv.clientName}</span>
                         <span className="text-[#8A716A]">
                           {' '}
                           • {srv.serviceName} ({formatShortDateBR(srv.date)})
                         </span>
                       </div>
-                      <span className="font-bold text-[#6D5959]">
-                        {formatCurrency(srv.price)}
-                      </span>
+                      <span className="font-bold text-[#6D5959]">{formatCurrency(srv.price)}</span>
                     </div>
                   ))}
                 </div>
@@ -3152,8 +2893,7 @@ function FinanceiroView({
               Conciliação Financeira & Despesas do Estúdio
             </h3>
             <p className="text-xs text-[#8A716A]">
-              Lance pagamentos de energia (CPFL), insumos, aluguel e acompanhe o
-              extrato do caixa
+              Lance pagamentos de energia (CPFL), insumos, aluguel e acompanhe o extrato do caixa
             </p>
           </div>
 
@@ -3166,7 +2906,7 @@ function FinanceiroView({
                 category: expCategory,
                 description: `${expCategory}: ${expDesc.trim()}`,
                 amount: val,
-                date: toISODate(new Date()),
+                date: toISODate(new Date())
               });
               setExpDesc('');
               setExpAmount('');
@@ -3220,9 +2960,7 @@ function FinanceiroView({
               </p>
             ) : (
               [...transactions]
-                .sort((a, b) =>
-                  (b.createdAt || '').localeCompare(a.createdAt || '')
-                )
+                .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
                 .map((tx) => {
                   const isEntry = tx.type === 'payout_in';
                   return (
@@ -3237,12 +2975,8 @@ function FinanceiroView({
                           <ArrowDownCircle className="w-4 h-4 text-rose-600 shrink-0" />
                         )}
                         <div>
-                          <p className="font-bold text-[#231F20]">
-                            {tx.description}
-                          </p>
-                          <p className="text-[11px] text-[#8A716A]">
-                            {formatDateBR(tx.date)}
-                          </p>
+                          <p className="font-bold text-[#231F20]">{tx.description}</p>
+                          <p className="text-[11px] text-[#8A716A]">{formatDateBR(tx.date)}</p>
                         </div>
                       </div>
 
@@ -3283,7 +3017,7 @@ function NewAppointmentModal({
   defaultDate,
   prefill,
   activeProfile,
-  onSave,
+  onSave
 }) {
   const isLoggedProf = activeProfile.role === 'professional';
   const defaultProf = isLoggedProf
@@ -3305,9 +3039,7 @@ function NewAppointmentModal({
   const [prof2Id, setProf2Id] = useState(
     PROFESSIONALS.find((p) => p.id !== defaultProf)?.id || PROFESSIONALS[1].id
   );
-  const [service2Id, setService2Id] = useState(
-    services[6]?.id || services[0]?.id || ''
-  );
+  const [service2Id, setService2Id] = useState(services[6]?.id || services[0]?.id || '');
   const [price2, setPrice2] = useState(services[6]?.price || 0);
 
   const [recurrenceInterval, setRecurrenceInterval] = useState(0);
@@ -3328,9 +3060,7 @@ function NewAppointmentModal({
   const matchingClients = useMemo(() => {
     const q = clientName.toLowerCase().trim();
     if (!q) return [];
-    return clients
-      .filter((c) => (c.name || '').toLowerCase().includes(q))
-      .slice(0, 5);
+    return clients.filter((c) => (c.name || '').toLowerCase().includes(q)).slice(0, 5);
   }, [clientName, clients]);
 
   return (
@@ -3338,17 +3068,10 @@ function NewAppointmentModal({
       <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto">
         <div className="sticky top-0 bg-white px-5 py-4 border-b border-[#F3EAE8] flex items-center justify-between z-10">
           <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">
-              Novo Agendamento
-            </h3>
-            <p className="text-xs text-[#8A716A]">
-              Inspire-se • {activeProfile.shortName}
-            </p>
+            <h3 className="font-extrabold text-base text-[#231F20]">Novo Agendamento</h3>
+            <p className="text-xs text-[#8A716A]">Inspire-se • {activeProfile.shortName}</p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]"
-          >
+          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -3373,7 +3096,7 @@ function NewAppointmentModal({
               price2,
               recurrenceInterval,
               recurrenceCount,
-              sendWhatsAppNow,
+              sendWhatsAppNow
             });
           }}
           className="p-5 space-y-4"
@@ -3417,9 +3140,7 @@ function NewAppointmentModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">
-                WhatsApp *
-              </label>
+              <label className="block text-xs font-bold text-[#231F20] mb-1">WhatsApp *</label>
               <input
                 type="tel"
                 required
@@ -3433,9 +3154,7 @@ function NewAppointmentModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">
-                Data
-              </label>
+              <label className="block text-xs font-bold text-[#231F20] mb-1">Data</label>
               <input
                 type="date"
                 required
@@ -3445,9 +3164,7 @@ function NewAppointmentModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">
-                Horário
-              </label>
+              <label className="block text-xs font-bold text-[#231F20] mb-1">Horário</label>
               <select
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
@@ -3519,8 +3236,7 @@ function NewAppointmentModal({
               onClick={() => setHasSecondService(true)}
               className="w-full py-2.5 rounded-2xl border-2 border-dashed border-[#D88C9A] text-[#231F20] hover:bg-[#FFF6F7] text-xs font-extrabold flex items-center justify-center gap-1.5"
             >
-              <Layers className="w-4 h-4 text-[#B56576]" />+ Combinar Pé e Mão
-              Simultâneo com Colega
+              <Layers className="w-4 h-4 text-[#B56576]" />+ Combinar Pé e Mão Simultâneo com Colega
             </button>
           ) : (
             <div className="p-3.5 rounded-2xl bg-[#FFF6F7] border border-[#F3BFC6] space-y-2.5">
@@ -3647,13 +3363,8 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-[#F3EAE8] pb-3">
-          <h3 className="font-extrabold text-base text-[#231F20]">
-            Bloquear Agenda
-          </h3>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]"
-          >
+          <h3 className="font-extrabold text-base text-[#231F20]">Bloquear Agenda</h3>
+          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -3667,15 +3378,13 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
               fullDay,
               startTime,
               endTime,
-              reason: reason.trim() || 'Bloqueio',
+              reason: reason.trim() || 'Bloqueio'
             });
           }}
           className="space-y-3"
         >
           <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">
-              Profissional
-            </label>
+            <label className="block text-xs font-bold text-[#231F20] mb-1">Profissional</label>
             {isLoggedProf ? (
               <div className="px-3 py-2.5 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-extrabold">
                 {activeProfile.shortName}
@@ -3696,9 +3405,7 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">
-              Data
-            </label>
+            <label className="block text-xs font-bold text-[#231F20] mb-1">Data</label>
             <input
               type="date"
               required
@@ -3715,17 +3422,13 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
               onChange={(e) => setFullDay(e.target.checked)}
               className="w-4 h-4 accent-[#231F20]"
             />
-            <span className="text-xs font-bold text-[#231F20]">
-              Bloquear o dia inteiro
-            </span>
+            <span className="text-xs font-bold text-[#231F20]">Bloquear o dia inteiro</span>
           </label>
 
           {!fullDay && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-bold text-[#231F20] mb-1">
-                  Início
-                </label>
+                <label className="block text-xs font-bold text-[#231F20] mb-1">Início</label>
                 <select
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
@@ -3739,9 +3442,7 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#231F20] mb-1">
-                  Término
-                </label>
+                <label className="block text-xs font-bold text-[#231F20] mb-1">Término</label>
                 <select
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
@@ -3758,9 +3459,7 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">
-              Motivo
-            </label>
+            <label className="block text-xs font-bold text-[#231F20] mb-1">Motivo</label>
             <input
               type="text"
               required
@@ -3804,9 +3503,7 @@ function AppointmentDetailModal({ appt, onClose, onUpdateStatus, onDelete }) {
             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FADADD] text-[#231F20]">
               {prof?.shortName} • {formatDateBR(appt.date)} às {appt.time}
             </span>
-            <h3 className="text-lg font-extrabold text-[#231F20] mt-1.5">
-              {appt.clientName}
-            </h3>
+            <h3 className="text-lg font-extrabold text-[#231F20] mt-1.5">{appt.clientName}</h3>
             <p className="text-xs text-[#8A716A]">
               {appt.serviceName} • <strong>{formatCurrency(appt.price)}</strong>
             </p>
@@ -3816,10 +3513,7 @@ function AppointmentDetailModal({ appt, onClose, onUpdateStatus, onDelete }) {
               </p>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]"
-          >
+          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -3903,17 +3597,10 @@ function BulkImportModal({ onClose, onImport }) {
       <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#F3EAE8] pb-3">
           <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">
-              Importar Clientes do Gendo
-            </h3>
-            <p className="text-xs text-[#8A716A]">
-              Acesso exclusivo Gestor Master
-            </p>
+            <h3 className="font-extrabold text-base text-[#231F20]">Importar Clientes do Gendo</h3>
+            <p className="text-xs text-[#8A716A]">Acesso exclusivo Gestor Master</p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]"
-          >
+          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -3923,12 +3610,7 @@ function BulkImportModal({ onClose, onImport }) {
             <span className="text-xs font-extrabold text-[#231F20]">
               Selecionar arquivo .CSV exportado do Gendo
             </span>
-            <input
-              type="file"
-              accept=".csv,.txt"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
+            <input type="file" accept=".csv,.txt" onChange={handleFileUpload} className="hidden" />
           </label>
 
           <div>
@@ -3946,8 +3628,7 @@ function BulkImportModal({ onClose, onImport }) {
 
           <div className="flex items-center justify-between text-xs">
             <span className="text-[#8A716A]">
-              Identificados:{' '}
-              <strong className="text-[#231F20]">{parsedPreview.length}</strong>{' '}
+              Identificados: <strong className="text-[#231F20]">{parsedPreview.length}</strong>{' '}
               cadastros
             </span>
             <button
