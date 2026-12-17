@@ -1,10 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  signInAnonymously,
-  onAuthStateChanged
-} from 'firebase/auth';
 import {
   getFirestore,
   collection,
@@ -37,21 +32,17 @@ import {
   Repeat,
   Send,
   Copy,
-  Filter,
-  ArrowDownCircle,
-  ArrowUpCircle,
+  Bell,
+  Camera,
+  Sparkles,
   LogOut,
-  KeyRound,
-  Mail,
-  Eye,
-  EyeOff
+  PlusCircle,
+  RotateCcw
 } from 'lucide-react';
 
-// ============================================================================
-// CONFIGURAÇÃO DO FIREBASE (PROJETO OFICIAL INSPIRE-SE ESTÚDIO)
-// ============================================================================
+// Configuração oficial do Firebase - Inspire-se Nails Studio
 const firebaseConfig = {
-  apiKey: "AIzaSyBGXZU6CUIISP3PQ440B7PuGy6KcohVsQ",
+  apiKey: "AIzaSyBGXZZU6CUIISP3PQ440B7PuGy6KcohVsQ",
   authDomain: "inspirese-estudio.firebaseapp.com",
   projectId: "inspirese-estudio",
   storageBucket: "inspirese-estudio.firebasestorage.app",
@@ -61,1005 +52,554 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
 const db = getFirestore(app);
-const appId = 'inspire-se-esmalteria';
+const appId = 'inspirese-estudio';
+const APP_VERSION = 'v3.3.1';
 
-// ============================================================================
-// DADOS FIXOS DA EQUIPE, LOGINS INICIAIS E CATÁLOGO DE SERVIÇOS
-// ============================================================================
-const DEFAULT_USERS = [
-  {
-    id: 'thiago',
-    name: 'Thiago Guimarães',
-    shortName: 'Thiago',
-    role: 'master',
-    roleLabel: 'Gestor Master',
-    email: 'thiago@inspirese.com.br',
-    password: '123'
-  },
-  {
-    id: 'larissa',
-    name: 'Larissa Salomão',
-    shortName: 'Larissa',
-    role: 'reception',
-    roleLabel: 'Agendamentos / Recepção',
-    email: 'larissa@inspirese.com.br',
-    password: '123'
-  },
-  {
-    id: 'daiane',
-    name: 'Daiane Concilio',
-    shortName: 'Daiane',
-    role: 'professional',
-    roleLabel: 'Profissional',
-    email: 'daiane@inspirese.com.br',
-    password: '123'
-  },
-  {
-    id: 'danielle',
-    name: 'Danielle Martins',
-    shortName: 'Danielle',
-    role: 'professional',
-    roleLabel: 'Profissional',
-    email: 'danielle@inspirese.com.br',
-    password: '123'
-  },
-  {
-    id: 'gabriela',
-    name: 'Gabriela Mendonça dos Santos',
-    shortName: 'Gabriela',
-    role: 'professional',
-    roleLabel: 'Profissional',
-    email: 'gabriela@inspirese.com.br',
-    password: '123'
-  },
-  {
-    id: 'yasmine',
-    name: 'Yasmine Salomão Moreira',
-    shortName: 'Yasmine',
-    role: 'professional',
-    roleLabel: 'Profissional',
-    email: 'yasmine@inspirese.com.br',
-    password: '123'
-  }
+// Taxas oficiais da maquininha C6 (Yasmine)
+const C6_RATES = {
+  credit: 0.0329, // 3,29% Crédito
+  debit: 0.019,   // 1,9% Débito
+  pix: 0          // 0% Pix / Dinheiro
+};
+
+// Equipe padrão do estúdio
+const DEFAULT_STAFF = [
+  { id: 'thiago', name: 'Thiago', role: 'master', email: 'thiago@inspirese.com.br', password: '123', color: '#231F20', initials: 'TH', photoUrl: '' },
+  { id: 'larissa', name: 'Larissa', role: 'reception', email: 'larissa@inspirese.com.br', password: '123', color: '#B56576', initials: 'LA', photoUrl: '' },
+  { id: 'daiane', name: 'Daiane', role: 'professional', email: 'daiane@inspirese.com.br', password: '123', color: '#E5989B', initials: 'DA', photoUrl: '' },
+  { id: 'danielle', name: 'Danielle', role: 'professional', email: 'danielle@inspirese.com.br', password: '123', color: '#B56576', initials: 'DN', photoUrl: '' },
+  { id: 'gabriela', name: 'Gabriela', role: 'professional', email: 'gabriela@inspirese.com.br', password: '123', color: '#6D6875', initials: 'GA', photoUrl: '' },
+  { id: 'yasmine', name: 'Yasmine', role: 'professional', commissionType: 'c6', email: 'yasmine@inspirese.com.br', password: '123', color: '#D4A373', initials: 'YA', photoUrl: '' }
 ];
 
-const PROFESSIONALS = [
-  {
-    id: 'daiane',
-    name: 'Daiane Concilio',
-    shortName: 'Daiane',
-    avatarBg: 'bg-[#FADADD] text-[#231F20]',
-    dotColor: '#D88C9A'
-  },
-  {
-    id: 'danielle',
-    name: 'Danielle Martins',
-    shortName: 'Danielle',
-    avatarBg: 'bg-[#231F20] text-[#FADADD]',
-    dotColor: '#231F20'
-  },
-  {
-    id: 'gabriela',
-    name: 'Gabriela Mendonça dos Santos',
-    shortName: 'Gabriela',
-    avatarBg: 'bg-rose-200 text-[#231F20]',
-    dotColor: '#E11D48'
-  },
-  {
-    id: 'yasmine',
-    name: 'Yasmine Salomão Moreira',
-    shortName: 'Yasmine',
-    avatarBg: 'bg-amber-200 text-[#231F20]',
-    dotColor: '#D97706'
-  }
-];
-
+// Catálogo inicial oficial de serviços do estúdio (Esmalteria) com preço diferenciado da Yasmine
 const DEFAULT_SERVICES = [
-  { id: 'srv-1', name: 'Alongamento', price: 265, duration: 180 },
-  { id: 'srv-2', name: 'Alongamento Individual', price: 15, duration: 15 },
-  { id: 'srv-3', name: 'Base Rubber', price: 135, duration: 120 },
-  { id: 'srv-4', name: 'Lente de Contato', price: 190, duration: 150 },
-  { id: 'srv-5', name: 'Manutenção', price: 165, duration: 150 },
-  { id: 'srv-6', name: 'Mão Esmaltação em Gel', price: 115, duration: 90 },
-  { id: 'srv-7', name: 'Pé Esmaltação em Gel', price: 95, duration: 60 },
-  { id: 'srv-8', name: 'Pé Normal', price: 50, duration: 60 },
-  { id: 'srv-9', name: 'Spa', price: 110, duration: 60 },
-  { id: 'srv-10', name: 'Spa dos Pés com Esmaltação em Gel', price: 165, duration: 90 }
+  { id: 'alongamento', name: 'Alongamento', category: 'Esmalteria', duration: 180, price: 265, yasminePrice: 350 },
+  { id: 'alongamento_individual', name: 'Alongamento Individual', category: 'Esmalteria', duration: 15, price: 15 },
+  { id: 'base_rubber', name: 'Base Rubber', category: 'Esmalteria', duration: 120, price: 135, yasminePrice: 190 },
+  { id: 'lente_contato', name: 'Lente de Contato', category: 'Esmalteria', duration: 150, price: 190 },
+  { id: 'manutencao', name: 'Manutenção', category: 'Esmalteria', duration: 150, price: 165, yasminePrice: 230 },
+  { id: 'mao_esmaltacao_gel', name: 'Mão Esmaltação em Gel', category: 'Esmalteria', duration: 90, price: 115, yasminePrice: 170 },
+  { id: 'pe_esmaltacao_gel', name: 'Pé Esmaltação em Gel', category: 'Esmalteria', duration: 60, price: 95 },
+  { id: 'pe_normal', name: 'Pé Normal', category: 'Esmalteria', duration: 60, price: 50 },
+  { id: 'spa', name: 'Spa', category: 'Esmalteria', duration: 60, price: 110 },
+  { id: 'spa_pes_gel', name: 'Spa dos Pés com Esmaltação em Gel', category: 'Esmalteria', duration: 90, price: 165 },
+  { id: 'spa_pes_normal', name: 'Spa dos Pés com Esmaltação Normal', category: 'Esmalteria', duration: 90, price: 130 }
 ];
 
-const EXPENSE_CATEGORIES = [
-  'Energia (CPFL)',
-  'Insumos & Materiais',
-  'Aluguel & Condomínio',
-  'Internet & Água',
-  'Limpeza & Café',
-  'Outros'
-];
-
-// ============================================================================
-// CONSTANTES DA GRADE HORÁRIA (05:00 ÀS 22:00)
-// ============================================================================
-const START_HOUR_MINUTES = 5 * 60;  // 05:00
-const END_HOUR_MINUTES = 22 * 60;   // 22:00
-const CORE_START_MINUTES = 6 * 60;  // 06:00
-const CORE_END_MINUTES = 21 * 60;   // 21:00
-const PIXELS_PER_MINUTE = 1.35;
-const TOTAL_GRID_MINUTES = END_HOUR_MINUTES - START_HOUR_MINUTES;
-
-const HOUR_TICKS = [];
-for (let m = START_HOUR_MINUTES; m <= END_HOUR_MINUTES; m += 30) {
-  const hh = String(Math.floor(m / 60)).padStart(2, '0');
-  const mm = String(m % 60).padStart(2, '0');
-  HOUR_TICKS.push({
-    minutes: m,
-    label: `${hh}:${mm}`,
-    isFullHour: m % 60 === 0
-  });
+// Horários da grade (05:00 às 22:00)
+const START_HOUR = 5;
+const END_HOUR = 22;
+const SLOT_HEIGHT = 40; // px por bloco de 30 minutos
+const TIME_SLOTS = [];
+for (let h = START_HOUR; h <= END_HOUR; h++) {
+  TIME_SLOTS.push(`${String(h).padStart(2, '0')}:00`);
+  if (h < END_HOUR) {
+    TIME_SLOTS.push(`${String(h).padStart(2, '0')}:30`);
+  }
 }
 
-const TIME_OPTIONS = [];
-for (let m = START_HOUR_MINUTES; m < END_HOUR_MINUTES; m += 15) {
-  const hh = String(Math.floor(m / 60)).padStart(2, '0');
-  const mm = String(m % 60).padStart(2, '0');
-  TIME_OPTIONS.push(`${hh}:${mm}`);
+// Funções auxiliares de data e hora
+function toISODate(date) {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
-// ============================================================================
-// FUNÇÕES AUXILIARES DE DATA, MOEDA E WHATSAPP
-// ============================================================================
-function toISODate(dateObj) {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const d = String(dateObj.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function parseISODate(isoStr) {
-  const [y, m, d] = (isoStr || toISODate(new Date())).split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
-}
-
-function formatDateBR(isoStr) {
-  if (!isoStr) return '';
-  const [y, m, d] = isoStr.split('-');
-  return `${d}/${m}/${y}`;
-}
-
-function formatShortDateBR(isoStr) {
-  if (!isoStr) return '';
-  const [, m, d] = isoStr.split('-');
-  return `${d}/${m}`;
+function formatDateBR(iso) {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 function formatCurrency(value) {
-  return Number(value || 0).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
+  return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function getServicePriceForProf(service, profId) {
+  if (!service) return 0;
+  if (profId === 'yasmine' && Number(service.yasminePrice) > 0) {
+    return Number(service.yasminePrice);
+  }
+  return Number(service.price || 0);
+}
+
+function getC6NetAmount(gross, method) {
+  const rate = C6_RATES[method] || 0;
+  return Number(gross || 0) * (1 - rate);
+}
+
+function timeToMinutes(t) {
+  if (!t) return 0;
+  const [h, m] = t.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function minutesToTime(total) {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function cleanPhone(phone) {
+  return String(phone || '').replace(/\D/g, '');
+}
+
+// Compressão automática de imagens (ideal para fotos do celular caberem no Firestore)
+function compressImage(file, maxSize = 240, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > maxSize) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          }
+        } else {
+          if (height > maxSize) {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 }
 
-function formatPhoneDisplay(phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
-  if (digits.length === 11) {
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
-  }
-  if (digits.length === 10) {
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
-  }
-  return phone || '';
-}
-
-function timeToMinutes(timeStr) {
-  const [hh, mm] = (timeStr || '09:00').split(':').map(Number);
-  return (hh || 0) * 60 + (mm || 0);
-}
-
-function minutesToTime(totalMinutes) {
-  const clamped = Math.max(0, Math.min(23 * 60 + 59, totalMinutes));
-  const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
-  const mm = String(clamped % 60).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
-function getMondayOfWeek(dateObj) {
-  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12, 0, 0);
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-
-function buildWhatsAppUrl(appt, profName) {
-  let cleanPhone = String(appt.clientPhone || '').replace(/\D/g, '');
-  if (cleanPhone && !cleanPhone.startsWith('55') && cleanPhone.length <= 11) {
-    cleanPhone = `55${cleanPhone}`;
-  }
-
-  const lines = [
-    `Ola, *${appt.clientName}*! Tudo bem?`,
-    ``,
-    `Passando para confirmar seu horario na *Inspire-se Nails Studio*:`,
-    `- *Data:* ${formatDateBR(appt.date)}`,
-    `- *Horario:* ${appt.time}`,
-    `- *Procedimento:* ${appt.serviceName}`,
-    `- *Profissional:* ${profName}`,
-    ``,
-    `Por favor, responda *SIM* para confirmar sua presenca. Esperamos voce!`
-  ];
-
-  const text = encodeURIComponent(lines.join('\n'));
-  return cleanPhone
-    ? `https://wa.me/${cleanPhone}?text=${text}`
-    : `https://wa.me/?text=${text}`;
-}
-
-// ============================================================================
-// LOGOMARCA VETORIAL OFICIAL: INSPIRE-SE NAILS STUDIO
-// ============================================================================
-function InspireLogo({ compact = false }) {
-  if (compact) {
+// Componente de Logomarca
+function InspireLogo({ logoUrl, size = 'md' }) {
+  const sizeClass = size === 'lg' ? 'h-16 w-auto' : 'h-9 w-auto';
+  if (logoUrl) {
     return (
-      <div className="flex items-center gap-2 select-none">
-        <div className="w-10 h-10 rounded-2xl bg-[#FADADD] border border-[#F3BFC6] flex items-center justify-center shadow-2xs relative overflow-hidden">
-          <svg viewBox="0 0 64 64" className="w-8 h-8">
-            <rect x="22" y="24" width="20" height="28" rx="8" fill="#FFFDFD" />
-            <path
-              d="M19 25 L16 11 L25 18 L32 9 L39 18 L48 11 L45 25 Q32 21 19 25 Z"
-              fill="none"
-              stroke="#231F20"
-              strokeWidth="3.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-        <div className="leading-tight">
-          <p className="font-serif italic font-bold text-base text-[#231F20] tracking-tight">
-            inspire-se
-          </p>
-          <p className="text-[9px] font-bold tracking-[0.22em] text-[#6D5959] uppercase">
-            Nails Studio
-          </p>
-        </div>
-      </div>
+      <img
+        src={logoUrl}
+        alt="Inspire-se Nails Studio"
+        className={`${sizeClass} object-contain rounded-xl`}
+      />
     );
   }
-
   return (
-    <div className="flex flex-col items-center select-none">
-      <div className="w-16 h-16 rounded-3xl bg-[#FADADD] border border-[#F3BFC6] flex items-center justify-center shadow-sm mb-2">
-        <svg viewBox="0 0 64 64" className="w-12 h-12">
-          <rect x="22" y="24" width="20" height="28" rx="8" fill="#FFFDFD" />
-          <path
-            d="M19 25 L16 11 L25 18 L32 9 L39 18 L48 11 L45 25 Q32 21 19 25 Z"
-            fill="none"
-            stroke="#231F20"
-            strokeWidth="3.5"
-            strokeLinejoin="round"
-          />
-        </svg>
+    <div className="flex items-center gap-2 select-none">
+      <div className={`${size === 'lg' ? 'w-12 h-12 text-xl' : 'w-9 h-9 text-base'} rounded-2xl bg-[#231F20] text-[#FADADD] flex items-center justify-center font-serif italic font-bold shadow-sm`}>
+        I
       </div>
-      <h1 className="font-serif italic font-bold text-3xl text-[#231F20] tracking-tight">
-        inspire-se
-      </h1>
-      <p className="text-[11px] font-bold tracking-[0.28em] text-[#6D5959] uppercase mt-0.5">
-        Nails Studio
-      </p>
+      <div className="leading-none">
+        <div className={`${size === 'lg' ? 'text-2xl' : 'text-base'} font-serif font-bold text-[#231F20] tracking-tight`}>
+          inspire-se
+        </div>
+        <div className="text-[9px] font-bold tracking-[0.22em] text-[#B56576] uppercase mt-0.5">
+          Nails Studio
+        </div>
+      </div>
     </div>
   );
 }
 
-// ============================================================================
-// TELA DE LOGIN INDIVIDUAL (E-MAIL & SENHA - LIMPA SEM BOTÕES DE TESTE)
-// ============================================================================
-function LoginScreen({ users, studioLogo, onLogin }) {
+// Avatar da profissional (exibe foto se existir ou iniciais coloridas)
+function StaffAvatar({ person, size = 'md' }) {
+  const dims = size === 'lg' ? 'w-14 h-14 text-lg' : size === 'sm' ? 'w-7 h-7 text-[10px]' : 'w-9 h-9 text-xs';
+  if (person?.photoUrl) {
+    return (
+      <img
+        src={person.photoUrl}
+        alt={person.name}
+        className={`${dims} rounded-full object-cover border-2 border-white shadow-sm shrink-0`}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${dims} rounded-full text-white font-extrabold flex items-center justify-center border-2 border-white shadow-sm shrink-0`}
+      style={{ backgroundColor: person?.color || '#231F20' }}
+    >
+      {person?.initials || (person?.name ? person.name.slice(0, 2).toUpperCase() : 'IN')}
+    </div>
+  );
+}
+
+// ==================== TELA DE LOGIN ====================
+function LoginScreen({ staffList, onLogin, logoUrl }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    const found = users.find(
-      (u) => u.email.toLowerCase() === cleanEmail && u.password === cleanPass
+    setError('');
+    const found = staffList.find(
+      (s) => s.email.toLowerCase() === email.trim().toLowerCase() && String(s.password) === String(password)
     );
-
     if (!found) {
-      setErrorMsg('E-mail ou senha incorretos. Verifique com o gestor Thiago.');
+      setError('E-mail ou senha incorretos.');
       return;
     }
-
-    setErrorMsg('');
     onLogin(found);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FADADD]/45 via-[#FFFDFD] to-[#FAF7F5] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-[#F3D8DC] shadow-xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center">
-          {studioLogo ? (
-            <img
-              src={studioLogo}
-              alt="Inspire-se Nails Studio"
-              className="h-20 w-auto object-contain mb-2"
-            />
-          ) : (
-            <InspireLogo />
-          )}
-          <p className="text-xs text-[#8A716A] mt-2">
-            Acesse com seu e-mail e senha individual da equipe
+    <div className="min-h-screen bg-[#FAF7F5] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-[#E8D8D5] p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col items-center text-center space-y-2">
+          <InspireLogo logoUrl={logoUrl} size="lg" />
+          <p className="text-xs font-medium text-[#6D5959]">
+            Sistema de Gestão & Agenda Integrada
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {errorMsg && (
-            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center">
-              {errorMsg}
+          <div>
+            <label className="block text-xs font-bold text-[#6D5959] mb-1">E-mail</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="seuemail@inspirese.com.br"
+              className="w-full px-4 py-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-sm font-medium text-[#231F20] focus:outline-none focus:ring-2 focus:ring-[#B56576]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-[#6D5959] mb-1">Senha</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-4 py-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-sm font-medium text-[#231F20] focus:outline-none focus:ring-2 focus:ring-[#B56576]"
+            />
+          </div>
+
+          {error && (
+            <div className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+              {error}
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-extrabold text-[#231F20] mb-1">
-              E-mail de Acesso
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-[#8A716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                required
-                placeholder="ex: daiane@inspirese.com.br"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-3 py-3 rounded-2xl border border-[#F3D8DC] bg-[#FFFDFD] text-sm focus:ring-2 focus:ring-[#FADADD] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-extrabold text-[#231F20] mb-1">Senha</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#8A716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                placeholder="Digite sua senha"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-10 py-3 rounded-2xl border border-[#F3D8DC] bg-[#FFFDFD] text-sm focus:ring-2 focus:ring-[#FADADD] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8A716A]"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
           <button
             type="submit"
-            className="w-full py-3.5 rounded-2xl bg-[#231F20] hover:bg-[#3A3436] text-[#FADADD] font-extrabold text-sm shadow-md transition-colors"
+            className="w-full py-3.5 rounded-2xl bg-[#231F20] text-[#FADADD] font-extrabold text-sm hover:opacity-95 transition-opacity shadow-md"
           >
             Entrar no Sistema
           </button>
         </form>
-      </div>
-    </div>
-  );
-}
 
-// ============================================================================
-// MODAL: GERENCIAR E-MAILS E SENHAS DA EQUIPE (EXCLUSIVO THIAGO MASTER)
-// ============================================================================
-function StaffAccessModal({ users, onClose, onSaveCredential }) {
-  const [editingId, setEditingId] = useState(users[0]?.id || 'thiago');
-  const currentUser = users.find((u) => u.id === editingId) || users[0];
-
-  const [emailInput, setEmailInput] = useState(currentUser.email);
-  const [passInput, setPassInput] = useState(currentUser.password);
-
-  useEffect(() => {
-    const found = users.find((u) => u.id === editingId);
-    if (found) {
-      setEmailInput(found.email);
-      setPassInput(found.password);
-    }
-  }, [editingId, users]);
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#F3EAE8] pb-3">
-          <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">Logins & Senhas da Equipe</h3>
-            <p className="text-xs text-[#8A716A]">
-              Defina o e-mail e a senha individual de cada profissional
-            </p>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#FAF7F5] text-[#6D5959]">
-            <X className="w-4 h-4" />
-          </button>
+        <div className="text-center text-[10px] font-bold text-[#6D5959]/70">
+          Inspire-se Nails Studio • Versão {APP_VERSION}
         </div>
 
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">
-              Selecione o Membro da Equipe
-            </label>
-            <select
-              value={editingId}
-              onChange={(e) => setEditingId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-[#F3D8DC] bg-[#FFF6F7] text-xs font-extrabold text-[#231F20]"
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name} ({u.roleLabel})
-                </option>
-              ))}
-            </select>
+        {/* Acesso rápido para testes */}
+        <div className="pt-4 border-t border-[#E8D8D5] space-y-2">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#6D5959] text-center">
+            Acesso Rápido (Testes)
           </div>
-
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!emailInput.trim() || !passInput.trim()) return;
-              await onSaveCredential(editingId, emailInput, passInput);
-            }}
-            className="space-y-3 p-3.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5]"
-          >
-            <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">
-                E-mail de Login
-              </label>
-              <input
-                type="email"
-                required
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#E8D8D5] bg-white text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">
-                Senha de Acesso
-              </label>
-              <input
-                type="text"
-                required
-                value={passInput}
-                onChange={(e) => setPassInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#E8D8D5] bg-white text-xs font-mono"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#231F20] text-[#FADADD] font-extrabold text-xs"
-            >
-              Salvar Credenciais de {currentUser.shortName}
-            </button>
-          </form>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {staffList.map((member) => (
+              <button
+                key={member.id}
+                type="button"
+                onClick={() => onLogin(member)}
+                className="flex items-center gap-1.5 p-2 rounded-xl bg-[#FAF7F5] hover:bg-[#FADADD]/40 border border-[#E8D8D5] transition-colors text-left"
+              >
+                <StaffAvatar person={member} size="sm" />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-extrabold text-[#231F20] truncate">{member.name}</div>
+                  <div className="text-[9px] font-semibold text-[#6D5959] truncate">
+                    {member.role === 'master' ? 'Master' : member.role === 'reception' ? 'Recepção' : 'Prof.'}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// ============================================================================
-// COMPONENTE PRINCIPAL DO SISTEMA INSPIRE-SE NAILS STUDIO
-// ============================================================================
+// ==================== APP PRINCIPAL ====================
 export default function App() {
-  const [firebaseReady, setFirebaseReady] = useState(true);
+  const [staffList, setStaffList] = useState(DEFAULT_STAFF);
+  const [servicesList, setServicesList] = useState(DEFAULT_SERVICES);
+  const [clients, setClients] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [blocks, setBlocks] = useState([]);
+  const [studioSettings, setStudioSettings] = useState({ logoUrl: '' });
   const [dbError, setDbError] = useState('');
 
-  // Estado dos usuários & sessão salva
-  const [users, setUsers] = useState(DEFAULT_USERS);
-  const [loggedUserId, setLoggedUserId] = useState(() => {
+  const [activeProfile, setActiveProfile] = useState(() => {
     try {
-      return localStorage.getItem('inspirese_logged_user_id') || null;
+      const saved = localStorage.getItem('inspirese_profile');
+      return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
   });
 
-  const activeProfile = useMemo(
-    () => users.find((u) => u.id === loggedUserId) || null,
-    [users, loggedUserId]
-  );
-
-  // Navegação principal
   const [activeTab, setActiveTab] = useState('agenda');
-  const [selectedDate, setSelectedDate] = useState(() => toISODate(new Date()));
-  const [showSunday, setShowSunday] = useState(false);
-  const [profFilter, setProfFilter] = useState('all');
+  const [selectedDate, setSelectedDate] = useState(toISODate(new Date()));
+  const [selectedProfFilter, setSelectedProfFilter] = useState('all');
 
-  // Semanas independentes para Desempenho e Financeiro
-  const [perfWeekRefDate, setPerfWeekRefDate] = useState(() => toISODate(new Date()));
-  const [financeWeekRefDate, setFinanceWeekRefDate] = useState(() => toISODate(new Date()));
-
-  // Coleções sincronizadas do Firestore
-  const [appointments, setAppointments] = useState([]);
-  const [blocks, setBlocks] = useState([]);
-  const [clients, setClients] = useState([]);
-  const [services, setServices] = useState(DEFAULT_SERVICES);
-  const [transactions, setTransactions] = useState([]);
-  const [studioLogo, setStudioLogo] = useState('');
-
-  // Modais e notificações
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  // Modais
   const [isNewApptOpen, setIsNewApptOpen] = useState(false);
-  const [apptPrefill, setApptPrefill] = useState(null);
   const [isNewBlockOpen, setIsNewBlockOpen] = useState(false);
   const [selectedAppt, setSelectedAppt] = useState(null);
   const [isStaffAccessOpen, setIsStaffAccessOpen] = useState(false);
+  const [isServicesModalOpen, setIsServicesModalOpen] = useState(false);
+  const [isUserProfileOpen, setIsUserProfileOpen] = useState(false);
+  const [isRemindersOpen, setIsRemindersOpen] = useState(false);
+  const [reminderLookaheadDays, setReminderLookaheadDays] = useState(0); // 0 = Hoje, 1 = Amanhã, 3 = 3 dias, 5 = 5 dias
   const [toastMsg, setToastMsg] = useState('');
 
   const notify = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3500);
+    setTimeout(() => setToastMsg(''), 3200);
   };
 
-  // 1. Autenticação anônima opcional (não bloqueia a conexão com o Firestore)
+  // Sincronização em tempo real com o Firestore (direto, sem depender de login anônimo)
   useEffect(() => {
-    setFirebaseReady(true);
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        try {
-          await signInAnonymously(auth);
-        } catch (err) {
-          console.warn('Auth anônimo opcional:', err?.code || err);
+    const unsubStaff = onSnapshot(
+      collection(db, 'artifacts', appId, 'public', 'data', 'staff'),
+      (snap) => {
+        if (!snap.empty) {
+          const remote = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const merged = DEFAULT_STAFF.map((def) => {
+            const found = remote.find((r) => r.id === def.id);
+            return found ? { ...def, ...found } : def;
+          });
+          setStaffList(merged);
+          setActiveProfile((curr) => {
+            if (!curr) return null;
+            const updated = merged.find((m) => m.id === curr.id);
+            return updated || curr;
+          });
         }
+      },
+      (err) => {
+        console.error('Erro staff:', err);
+        setDbError(`Erro ao ler equipe: ${err.message}`);
       }
-    });
-    return () => unsub();
-  }, []);
-
-  // 2. Assinaturas em tempo real do Firestore
-  useEffect(() => {
-    if (!firebaseReady) return;
-
-    const basePath = ['artifacts', appId, 'public', 'data'];
-    const handleSnapError = (err) => {
-      console.error('Erro Firestore:', err);
-      setDbError(
-        `Erro no banco (${err?.code || 'permissão'}): verifique as Regras no Firestore Database.`
-      );
-    };
-
-    const unsubAppts = onSnapshot(
-      collection(db, ...basePath, 'appointments'),
-      (snap) => {
-        setDbError('');
-        setAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      },
-      handleSnapError
-    );
-
-    const unsubBlocks = onSnapshot(
-      collection(db, ...basePath, 'blocks'),
-      (snap) => {
-        setBlocks(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-      },
-      handleSnapError
     );
 
     const unsubClients = onSnapshot(
-      collection(db, ...basePath, 'clients'),
+      collection(db, 'artifacts', appId, 'public', 'data', 'clients'),
       (snap) => {
         setClients(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
-      handleSnapError
+      (err) => {
+        console.error('Erro clients:', err);
+        setDbError(`Erro ao ler clientes: ${err.message}`);
+      }
     );
 
-    const unsubServices = onSnapshot(
-      collection(db, ...basePath, 'services'),
+    const unsubAppts = onSnapshot(
+      collection(db, 'artifacts', appId, 'public', 'data', 'appointments'),
       (snap) => {
-        if (!snap.empty) {
-          setServices(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        }
+        setAppointments(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
-      handleSnapError
+      (err) => {
+        console.error('Erro appointments:', err);
+        setDbError(`Erro ao ler agendamentos: ${err.message}`);
+      }
     );
 
-    const unsubTx = onSnapshot(
-      collection(db, ...basePath, 'transactions'),
+    const unsubBlocks = onSnapshot(
+      collection(db, 'artifacts', appId, 'public', 'data', 'blocks'),
       (snap) => {
-        setTransactions(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setBlocks(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       },
-      handleSnapError
-    );
-
-    const unsubUsers = onSnapshot(
-      collection(db, ...basePath, 'users'),
-      (snap) => {
-        if (!snap.empty) {
-          const dbMap = {};
-          snap.docs.forEach((d) => {
-            dbMap[d.id] = d.data();
-          });
-          setUsers(
-            DEFAULT_USERS.map((def) => ({
-              ...def,
-              ...(dbMap[def.id] || {})
-            }))
-          );
-        }
-      },
-      handleSnapError
+      (err) => {
+        console.error('Erro blocks:', err);
+      }
     );
 
     const unsubSettings = onSnapshot(
-      doc(db, ...basePath, 'settings', 'brand'),
+      doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'studio'),
       (snap) => {
-        if (snap.exists() && snap.data().logoUrl) {
-          setStudioLogo(snap.data().logoUrl);
+        if (snap.exists()) {
+          setStudioSettings(snap.data());
         }
       },
-      handleSnapError
+      (err) => {
+        console.error('Erro settings:', err);
+      }
+    );
+
+    const unsubServices = onSnapshot(
+      collection(db, 'artifacts', appId, 'public', 'data', 'services'),
+      (snap) => {
+        if (!snap.empty) {
+          const remote = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          setServicesList(remote);
+        } else {
+          setServicesList(DEFAULT_SERVICES);
+        }
+      },
+      (err) => {
+        console.error('Erro services:', err);
+      }
     );
 
     return () => {
+      unsubStaff();
+      unsubClients();
       unsubAppts();
       unsubBlocks();
-      unsubClients();
-      unsubServices();
-      unsubTx();
-      unsubUsers();
       unsubSettings();
+      unsubServices();
     };
-  }, [firebaseReady]);
+  }, []);
 
-  // Dias da semana da Agenda
-  const visibleWeekDays = useMemo(() => {
-    const monday = getMondayOfWeek(parseISODate(selectedDate));
-    const names = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-    const count = showSunday ? 7 : 6;
-    const list = [];
-    for (let i = 0; i < count; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      list.push({
-        iso: toISODate(d),
-        dayName: names[i],
-        dayNumber: String(d.getDate()).padStart(2, '0')
-      });
+  const handleLogin = (profile) => {
+    setActiveProfile(profile);
+    localStorage.setItem('inspirese_profile', JSON.stringify(profile));
+    if (profile.role === 'professional') {
+      setSelectedProfFilter(profile.id);
+    } else {
+      setSelectedProfFilter('all');
     }
-    return list;
-  }, [selectedDate, showSunday]);
-
-  // Semana de referência do Desempenho
-  const perfWeekInfo = useMemo(() => {
-    const monday = getMondayOfWeek(parseISODate(perfWeekRefDate));
-    const names = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-    const days = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      days.push({ iso: toISODate(d), dayName: names[i] });
-    }
-    const startISO = days[0].iso;
-    const endISO = days[6].iso;
-    const weekAppts = appointments.filter(
-      (a) => a.date >= startISO && a.date <= endISO && a.status !== 'canceled'
-    );
-    const summary = PROFESSIONALS.map((prof) => {
-      const list = weekAppts.filter((a) => a.professionalId === prof.id);
-      const completed = list.filter((a) => a.status === 'completed');
-      const expectedGross = list.reduce((s, a) => s + Number(a.price || 0), 0);
-      const completedGross = completed.reduce((s, a) => s + Number(a.price || 0), 0);
-      return {
-        professional: prof,
-        totalClientsWeek: list.length,
-        completedCount: completed.length,
-        expectedGross,
-        completedGross,
-        studioShareCompleted: completedGross * 0.5
-      };
-    });
-    return { days, startISO, endISO, weekAppts, summary };
-  }, [perfWeekRefDate, appointments]);
-
-  // Semana de referência do Financeiro
-  const financeWeekInfo = useMemo(() => {
-    const monday = getMondayOfWeek(parseISODate(financeWeekRefDate));
-    const sunday = new Date(monday);
-    sunday.setDate(monday.getDate() + 6);
-    const startISO = toISODate(monday);
-    const endISO = toISODate(sunday);
-    const weekKey = `${startISO}_${endISO}`;
-
-    const summary = PROFESSIONALS.map((prof) => {
-      const completedItems = appointments.filter(
-        (a) =>
-          a.professionalId === prof.id &&
-          a.date >= startISO &&
-          a.date <= endISO &&
-          a.status === 'completed'
-      );
-      const completedGross = completedItems.reduce((s, a) => s + Number(a.price || 0), 0);
-      const studioShare = completedGross * 0.5;
-      const paidThisWeek = transactions
-        .filter(
-          (t) =>
-            t.type === 'payout_in' &&
-            t.professionalId === prof.id &&
-            t.weekKey === weekKey
-        )
-        .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-      return {
-        professional: prof,
-        weekKey,
-        completedItems,
-        completedGross,
-        studioShare,
-        paidThisWeek,
-        remainingToPay: Math.max(0, studioShare - paidThisWeek)
-      };
-    });
-
-    return { startISO, endISO, weekKey, summary };
-  }, [financeWeekRefDate, appointments, transactions]);
-
-  const handleLogin = (userObj) => {
-    setLoggedUserId(userObj.id);
-    try {
-      localStorage.setItem('inspirese_logged_user_id', userObj.id);
-    } catch {
-      // ignora erro de armazenamento local
-    }
-    notify(`Bem-vinda(o), ${userObj.shortName}!`);
   };
 
   const handleLogout = () => {
-    setLoggedUserId(null);
-    setActiveTab('agenda');
-    try {
-      localStorage.removeItem('inspirese_logged_user_id');
-    } catch {
-      // ignora erro de armazenamento local
-    }
+    setActiveProfile(null);
+    localStorage.removeItem('inspirese_profile');
   };
 
-  // Upload de logo customizada pelo Master (com compressão automática para celular)
-  const handleLogoUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = async () => {
-        try {
-          const maxWidth = 360;
-          const scale = Math.min(1, maxWidth / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const professionals = useMemo(
+    () => staffList.filter((s) => s.role === 'professional'),
+    [staffList]
+  );
 
-          const compressedDataUrl = canvas.toDataURL('image/png', 0.85);
-          setStudioLogo(compressedDataUrl);
+  // Filtro de agendamentos do dia exato selecionado na Central de Lembretes
+  const upcomingReminders = useMemo(() => {
+    if (!activeProfile) return [];
+    const today = new Date();
+    const todayClean = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0);
 
-          await setDoc(
-            doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'brand'),
-            { logoUrl: compressedDataUrl },
-            { merge: true }
-          );
-          notify('Logomarca salva na nuvem com sucesso!');
-        } catch (err) {
-          console.error(err);
-          notify('Erro ao salvar logomarca: ' + (err.message || 'verifique o Firebase'));
-        }
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  };
+    // Offset exato: 0 = Hoje, 1 = Amanhã, 3 = 3 dias, 5 = 5 dias
+    const targetDate = new Date(todayClean);
+    targetDate.setDate(todayClean.getDate() + reminderLookaheadDays);
+    const targetISO = toISODate(targetDate);
 
-  // Salvar credencial da equipe
-  const handleSaveCredential = async (userId, newEmail, newPass) => {
-    try {
-      const cleanEmail = newEmail.trim().toLowerCase();
-      const cleanPass = newPass.trim();
-      await setDoc(
-        doc(db, 'artifacts', appId, 'public', 'data', 'users', userId),
-        { email: cleanEmail, password: cleanPass },
-        { merge: true }
-      );
-      notify('E-mail e senha salvos com sucesso!');
-    } catch (err) {
-      console.error(err);
-      notify('Erro ao salvar credencial: ' + (err.message || 'verifique o Firebase'));
-    }
-  };
+    const isProf = activeProfile.role === 'professional';
+    return appointments
+      .filter((a) => {
+        if (a.status === 'cancelled' || a.status === 'completed') return false;
+        if (a.date !== targetISO) return false;
+        if (isProf && a.professionalId !== activeProfile.id) return false;
+        return true;
+      })
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [appointments, activeProfile, reminderLookaheadDays]);
 
-  // Salvar Novo Agendamento (com Pé+Mão simultâneo e Recorrência)
-  const handleSaveAppointment = async (payload) => {
-    try {
-      const baseCol = collection(db, 'artifacts', appId, 'public', 'data', 'appointments');
-      const clientsCol = collection(db, 'artifacts', appId, 'public', 'data', 'clients');
+  const pendingRemindersCount = useMemo(
+    () => upcomingReminders.filter((a) => !a.reminderSent).length,
+    [upcomingReminders]
+  );
 
-      // Auto-cadastra cliente se ainda não existir
-      const existsClient = clients.some(
-        (c) => (c.name || '').toLowerCase() === payload.clientName.toLowerCase()
-      );
-      if (!existsClient) {
-        await addDoc(clientsCol, {
-          name: payload.clientName,
-          phone: payload.clientPhone,
-          createdAt: new Date().toISOString()
-        });
-      }
-
-      const totalSessions = payload.recurrenceInterval > 0 ? payload.recurrenceCount : 1;
-      const prof1 = PROFESSIONALS.find((p) => p.id === payload.prof1Id);
-      const prof2 = PROFESSIONALS.find((p) => p.id === payload.prof2Id);
-
-      let firstApptForWhatsApp = null;
-
-      for (let i = 0; i < totalSessions; i++) {
-        const sessionDateObj = parseISODate(payload.date);
-        sessionDateObj.setDate(sessionDateObj.getDate() + i * payload.recurrenceInterval);
-        const sessionISO = toISODate(sessionDateObj);
-        const linkedGroupId = payload.hasSecondService
-          ? `grp_${Date.now()}_${i}`
-          : null;
-
-        const doc1 = {
-          clientName: payload.clientName,
-          clientPhone: payload.clientPhone,
-          date: sessionISO,
-          time: payload.time,
-          professionalId: payload.prof1Id,
-          serviceId: payload.service1.id,
-          serviceName: payload.service1.name,
-          duration: payload.service1.duration,
-          price: Number(payload.price1),
-          status: 'pending',
-          linkedGroupId,
-          linkedWithName: payload.hasSecondService ? prof2?.shortName || '' : '',
-          recurrenceTag: totalSessions > 1 ? `Rec ${i + 1}/${totalSessions}` : '',
-          createdAt: new Date().toISOString()
-        };
-
-        await addDoc(baseCol, doc1);
-        if (i === 0) firstApptForWhatsApp = doc1;
-
-        if (payload.hasSecondService && payload.service2) {
-          const doc2 = {
-            clientName: payload.clientName,
-            clientPhone: payload.clientPhone,
-            date: sessionISO,
-            time: payload.time,
-            professionalId: payload.prof2Id,
-            serviceId: payload.service2.id,
-            serviceName: payload.service2.name,
-            duration: payload.service2.duration,
-            price: Number(payload.price2),
-            status: 'pending',
-            linkedGroupId,
-            linkedWithName: prof1?.shortName || '',
-            recurrenceTag: totalSessions > 1 ? `Rec ${i + 1}/${totalSessions}` : '',
-            createdAt: new Date().toISOString()
-          };
-          await addDoc(baseCol, doc2);
-        }
-      }
-
-      setIsNewApptOpen(false);
-      setApptPrefill(null);
-      notify(
-        totalSessions > 1
-          ? `${totalSessions} sessões recorrentes agendadas!`
-          : 'Agendamento salvo na agenda!'
-      );
-
-      if (payload.sendWhatsAppNow && firstApptForWhatsApp) {
-        const url = buildWhatsAppUrl(firstApptForWhatsApp, prof1?.shortName || '');
-        window.open(url, '_blank', 'noopener,noreferrer');
-      }
-    } catch (err) {
-      console.error('Erro ao salvar agendamento:', err);
-      notify('Erro ao salvar no banco: ' + (err.message || 'verifique o Firebase'));
-    }
-  };
-
-  // Se não estiver logado, exibe a tela de login oficial
   if (!activeProfile) {
     return (
       <LoginScreen
-        users={users}
-        studioLogo={studioLogo}
+        staffList={staffList}
         onLogin={handleLogin}
+        logoUrl={studioSettings.logoUrl}
       />
     );
   }
 
-  const isMaster = activeProfile.role === 'master';
-  const isReception = activeProfile.role === 'reception';
-
   return (
-    <div className="min-h-screen bg-[#FAF7F5] text-[#231F20] pb-24">
-      {/* CABEÇALHO SUPERIOR */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#F3D8DC] px-4 py-2.5">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+    <div className="min-h-screen bg-[#FAF7F5] text-[#231F20] flex flex-col">
+      {/* Cabeçalho Principal */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E8D8D5] px-3 sm:px-5 py-2.5">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {isMaster ? (
-              <label className="cursor-pointer" title="Clique para trocar a logomarca">
-                {studioLogo ? (
-                  <img
-                    src={studioLogo}
-                    alt="Inspire-se"
-                    className="h-10 w-auto object-contain"
-                  />
-                ) : (
-                  <InspireLogo compact />
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleLogoUpload}
-                  className="hidden"
-                />
-              </label>
-            ) : studioLogo ? (
-              <img
-                src={studioLogo}
-                alt="Inspire-se"
-                className="h-10 w-auto object-contain"
-              />
-            ) : (
-              <InspireLogo compact />
-            )}
-
-            <span
-              title={firebaseReady && !dbError ? 'Conectado à nuvem' : 'Desconectado do banco'}
-              className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                firebaseReady && !dbError
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-rose-50 text-rose-700 border border-rose-200'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  firebaseReady && !dbError ? 'bg-emerald-500' : 'bg-rose-500'
-                }`}
-              />
-              {firebaseReady && !dbError ? 'Nuvem Online' : 'Offline'}
+            <InspireLogo logoUrl={studioSettings.logoUrl} />
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[#FAF7F5] border border-[#E8D8D5] text-[10px] font-extrabold text-[#B56576]">
+              {APP_VERSION}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isMaster && (
-              <button
-                onClick={() => setIsStaffAccessOpen(true)}
-                className="px-3 py-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD] border border-[#F3BFC6] text-[#231F20] text-xs font-extrabold flex items-center gap-1.5"
-              >
-                <KeyRound className="w-3.5 h-3.5 text-[#B56576]" />
-                <span className="hidden sm:inline">Logins Equipe</span>
-              </button>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Botão Sino de Lembretes */}
+            <button
+              type="button"
+              onClick={() => setIsRemindersOpen(true)}
+              className="relative p-2 rounded-2xl bg-[#FAF7F5] hover:bg-[#FADADD]/40 border border-[#E8D8D5] transition-colors"
+              title="Central de Lembretes"
+            >
+              <Bell className="w-4 h-4 text-[#231F20]" />
+              {pendingRemindersCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">
+                  {pendingRemindersCount}
+                </span>
+              )}
+            </button>
+
+            {/* Botão Logins Equipe & Produtos/Serviços (Master) */}
+            {activeProfile.role === 'master' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsServicesModalOpen(true)}
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FAF7F5] hover:bg-[#FADADD]/40 border border-[#E8D8D5] text-xs font-bold text-[#6D5959]"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#B56576]" />
+                  Produtos & Serviços
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsStaffAccessOpen(true)}
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#FAF7F5] hover:bg-[#FADADD]/40 border border-[#E8D8D5] text-xs font-bold text-[#6D5959]"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Logins Equipe
+                </button>
+              </>
             )}
 
-            <div className="px-3 py-1.5 rounded-xl bg-[#FADADD]/60 border border-[#F3BFC6] text-right">
-              <p className="text-xs font-extrabold text-[#231F20] leading-none">
-                {activeProfile.shortName}
-              </p>
-              <p className="text-[10px] font-bold text-[#6D5959] mt-0.5">
-                {activeProfile.roleLabel}
-              </p>
-            </div>
-
+            {/* Card do Usuário (abre Meu Perfil) */}
             <button
+              type="button"
+              onClick={() => setIsUserProfileOpen(true)}
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-2xl bg-[#FAF7F5] hover:bg-[#FADADD]/40 border border-[#E8D8D5] transition-colors"
+            >
+              <StaffAvatar person={activeProfile} size="sm" />
+              <div className="text-left hidden sm:block">
+                <div className="text-xs font-extrabold text-[#231F20] leading-tight">
+                  {activeProfile.name}
+                </div>
+                <div className="text-[10px] font-semibold text-[#B56576] leading-tight">
+                  Meu Perfil
+                </div>
+              </div>
+            </button>
+
+            {/* Sair */}
+            <button
+              type="button"
               onClick={handleLogout}
-              title="Sair da conta"
-              className="p-2 rounded-xl bg-[#FAF7F5] hover:bg-rose-50 text-[#6D5959] hover:text-rose-600 border border-[#E8D8D5]"
+              className="p-2 rounded-2xl bg-[#FAF7F5] hover:bg-rose-50 border border-[#E8D8D5] text-[#6D5959] hover:text-rose-600 transition-colors"
+              title="Sair"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1067,276 +607,170 @@ export default function App() {
         </div>
       </header>
 
-      {/* ALERTA DE CONEXÃO COM FIREBASE */}
+      {/* Aviso de erro de banco de dados (se houver) */}
       {dbError && (
-        <div className="max-w-5xl mx-auto px-3 pt-3">
-          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold">
-            Atenção: {dbError}
+        <div className="max-w-7xl w-full mx-auto px-4 pt-3">
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl px-4 py-2.5 text-xs font-bold flex items-center justify-between">
+            <span>{dbError}</span>
+            <button onClick={() => setDbError('')} className="ml-2 underline">Fechar</button>
           </div>
         </div>
       )}
 
-      {/* NOTIFICAÇÃO FLUTUANTE */}
-      {toastMsg && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#231F20] text-[#FADADD] text-xs font-extrabold shadow-lg">
-          {toastMsg}
-        </div>
-      )}
-
-      {/* CONTEÚDO PRINCIPAL */}
-      <main className="max-w-5xl mx-auto p-3 sm:p-4">
+      {/* Conteúdo Principal */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-4 py-3 pb-24">
         {activeTab === 'agenda' && (
           <AgendaGendoView
             selectedDate={selectedDate}
-            setSelectedDate={setSelectedDate}
-            visibleWeekDays={visibleWeekDays}
-            showSunday={showSunday}
-            setShowSunday={setShowSunday}
-            profFilter={profFilter}
-            setProfFilter={setProfFilter}
+            onChangeDate={setSelectedDate}
+            professionals={professionals}
+            selectedProfFilter={selectedProfFilter}
+            onChangeProfFilter={setSelectedProfFilter}
             appointments={appointments}
             blocks={blocks}
-            onClickEmptySlot={(profId, timeStr) => {
-              setApptPrefill({ profId, time: timeStr });
-              setIsNewApptOpen(true);
-            }}
-            onSelectAppointment={(appt) => setSelectedAppt(appt)}
-            onDeleteBlock={async (blockId) => {
-              await deleteDoc(
-                doc(db, 'artifacts', appId, 'public', 'data', 'blocks', blockId)
-              );
-              notify('Horário liberado!');
-            }}
+            activeProfile={activeProfile}
+            onSelectAppt={(appt) => setSelectedAppt(appt)}
+            onOpenNewAppt={() => setIsNewApptOpen(true)}
+            onOpenNewBlock={() => setIsNewBlockOpen(true)}
           />
         )}
 
         {activeTab === 'clientes' && (
           <ClientesView
             clients={clients}
-            appointments={appointments}
-            isMaster={isMaster}
-            onAddClient={async (clientData) => {
-              await addDoc(
-                collection(db, 'artifacts', appId, 'public', 'data', 'clients'),
-                { ...clientData, createdAt: new Date().toISOString() }
-              );
-              notify('Cliente cadastrada!');
-            }}
-            onBulkImport={async (list) => {
-              const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'clients');
-              for (const item of list) {
-                await addDoc(colRef, {
-                  name: item.name,
-                  phone: item.phone,
-                  createdAt: new Date().toISOString()
-                });
+            onAddClient={async (data) => {
+              try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'clients'), data);
+                notify('Cliente cadastrada com sucesso!');
+              } catch (err) {
+                setDbError(`Erro ao salvar cliente: ${err.message}`);
               }
-              notify(`${list.length} clientes importadas!`);
             }}
-            onDeleteClient={async (clientId) => {
-              await deleteDoc(
-                doc(db, 'artifacts', appId, 'public', 'data', 'clients', clientId)
-              );
-              notify('Cliente removida.');
-            }}
-            onQuickSchedule={(clientObj) => {
-              setApptPrefill({
-                clientName: clientObj.name,
-                clientPhone: clientObj.phone
-              });
-              setIsNewApptOpen(true);
+            onDeleteClient={async (id) => {
+              try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', id));
+                notify('Cliente removida.');
+              } catch (err) {
+                setDbError(`Erro ao remover cliente: ${err.message}`);
+              }
             }}
           />
         )}
 
         {activeTab === 'desempenho' && (
           <DesempenhoView
-            activeProfile={activeProfile}
-            weeklySummary={perfWeekInfo.summary}
-            weekAppointments={perfWeekInfo.weekAppts}
             appointments={appointments}
-            weekDays={perfWeekInfo.days}
-            weekStartISO={perfWeekInfo.startISO}
-            weekEndISO={perfWeekInfo.endISO}
-            onShiftPerfWeek={(days) => {
-              const d = parseISODate(perfWeekRefDate);
-              d.setDate(d.getDate() + days);
-              setPerfWeekRefDate(toISODate(d));
-            }}
-            onResetPerfWeek={() => setPerfWeekRefDate(toISODate(new Date()))}
-            onNotify={notify}
+            professionals={professionals}
+            activeProfile={activeProfile}
           />
         )}
 
-        {activeTab === 'financeiro' && !isReception && (
+        {activeTab === 'financeiro' && (
           <FinanceiroView
+            appointments={appointments}
+            professionals={professionals}
             activeProfile={activeProfile}
-            services={services}
-            weeklySummary={financeWeekInfo.summary}
-            transactions={transactions}
-            weekStartISO={financeWeekInfo.startISO}
-            weekEndISO={financeWeekInfo.endISO}
-            onShiftFinanceWeek={(days) => {
-              const d = parseISODate(financeWeekRefDate);
-              d.setDate(d.getDate() + days);
-              setFinanceWeekRefDate(toISODate(d));
-            }}
-            onResetFinanceWeek={() => setFinanceWeekRefDate(toISODate(new Date()))}
-            onConfirmPayout={async (item) => {
-              await addDoc(
-                collection(db, 'artifacts', appId, 'public', 'data', 'transactions'),
-                {
-                  type: 'payout_in',
-                  professionalId: item.professional.id,
-                  weekKey: item.weekKey,
-                  description: `Repasse Semanal 50% - ${item.professional.shortName}`,
-                  amount: item.remainingToPay,
-                  date: toISODate(new Date()),
-                  createdAt: new Date().toISOString()
-                }
-              );
-              notify(`Repasse de ${item.professional.shortName} baixado!`);
-            }}
-            onAddExpense={async (expData) => {
-              await addDoc(
-                collection(db, 'artifacts', appId, 'public', 'data', 'transactions'),
-                {
-                  type: 'expense',
-                  ...expData,
-                  createdAt: new Date().toISOString()
-                }
-              );
-              notify('Despesa lançada no caixa!');
-            }}
-            onDeleteTransaction={async (txId) => {
-              await deleteDoc(
-                doc(db, 'artifacts', appId, 'public', 'data', 'transactions', txId)
-              );
-              notify('Lançamento removido.');
-            }}
           />
         )}
       </main>
 
-      {/* MENU DE AÇÃO RÁPIDA AO CLICAR NO BOTÃO "+" CENTRAL */}
-      {isQuickActionOpen && (
-        <div
-          onClick={() => setIsQuickActionOpen(false)}
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-2xs flex items-end justify-center pb-24 px-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-[#F3D8DC] space-y-2.5"
-          >
-            <button
-              onClick={() => {
-                setIsQuickActionOpen(false);
-                setApptPrefill(null);
-                setIsNewApptOpen(true);
-              }}
-              className="w-full py-3.5 px-4 rounded-2xl bg-[#231F20] text-[#FADADD] font-extrabold text-sm flex items-center justify-center gap-2"
-            >
-              <Calendar className="w-4 h-4" />
-              Novo Agendamento (Cliente)
-            </button>
-
-            <button
-              onClick={() => {
-                setIsQuickActionOpen(false);
-                setIsNewBlockOpen(true);
-              }}
-              className="w-full py-3 px-4 rounded-2xl bg-[#FFF6F7] hover:bg-[#FADADD]/60 border border-[#F3BFC6] text-[#231F20] font-extrabold text-xs flex items-center justify-center gap-2"
-            >
-              <Ban className="w-4 h-4 text-[#B56576]" />
-              Bloquear Horário / Folga
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* BARRA DE NAVEGAÇÃO INFERIOR (ESTILO APP MOBILE) */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#F3D8DC] px-2 py-1.5 shadow-lg">
+      {/* Barra de Navegação Inferior (Mobile & Desktop) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-[#E8D8D5] px-2 py-1.5">
         <div className="max-w-lg mx-auto flex items-center justify-around">
           <button
             onClick={() => setActiveTab('agenda')}
-            className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-              activeTab === 'agenda' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
+            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
+              activeTab === 'agenda' ? 'text-[#B56576]' : 'text-[#6D5959]'
             }`}
           >
             <Calendar className="w-5 h-5" />
-            <span className="text-[10px] mt-0.5">Agenda</span>
+            Agenda
           </button>
 
           <button
             onClick={() => setActiveTab('clientes')}
-            className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-              activeTab === 'clientes' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
+            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
+              activeTab === 'clientes' ? 'text-[#B56576]' : 'text-[#6D5959]'
             }`}
           >
             <Users className="w-5 h-5" />
-            <span className="text-[10px] mt-0.5">Clientes</span>
+            Clientes
           </button>
 
           <button
-            onClick={() => setIsQuickActionOpen(!isQuickActionOpen)}
-            className="-mt-6 w-14 h-14 rounded-full bg-[#231F20] text-[#FADADD] shadow-xl border-4 border-white flex items-center justify-center active:scale-95 transition-transform"
-            title="Novo Agendamento ou Bloqueio"
+            onClick={() => setIsNewApptOpen(true)}
+            className="w-12 h-12 -mt-6 rounded-full bg-[#231F20] text-[#FADADD] shadow-lg flex items-center justify-center border-4 border-[#FAF7F5] hover:scale-105 transition-transform"
+            title="Novo Agendamento"
           >
-            <Plus className="w-7 h-7" />
+            <Plus className="w-6 h-6" />
           </button>
 
           <button
             onClick={() => setActiveTab('desempenho')}
-            className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-              activeTab === 'desempenho' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
+            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
+              activeTab === 'desempenho' ? 'text-[#B56576]' : 'text-[#6D5959]'
             }`}
           >
             <BarChart3 className="w-5 h-5" />
-            <span className="text-[10px] mt-0.5">Desempenho</span>
+            Desempenho
           </button>
 
-          {!isReception && (
+          {activeProfile.role !== 'reception' && (
             <button
               onClick={() => setActiveTab('financeiro')}
-              className={`flex flex-col items-center py-1 px-3 rounded-2xl transition-colors ${
-                activeTab === 'financeiro' ? 'text-[#231F20] font-extrabold' : 'text-[#8A716A]'
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-extrabold ${
+                activeTab === 'financeiro' ? 'text-[#B56576]' : 'text-[#6D5959]'
               }`}
             >
               <Wallet className="w-5 h-5" />
-              <span className="text-[10px] mt-0.5">Financeiro</span>
+              Financeiro
             </button>
           )}
         </div>
       </nav>
 
-      {/* MODAIS */}
+      {/* Modais */}
       {isNewApptOpen && (
         <NewAppointmentModal
-          onClose={() => {
-            setIsNewApptOpen(false);
-            setApptPrefill(null);
-          }}
-          services={services}
+          selectedDate={selectedDate}
+          professionals={professionals}
+          servicesList={servicesList}
           clients={clients}
-          defaultDate={selectedDate}
-          prefill={apptPrefill}
           activeProfile={activeProfile}
-          onSave={handleSaveAppointment}
+          onClose={() => setIsNewApptOpen(false)}
+          onSave={async (dataOrList) => {
+            try {
+              const items = Array.isArray(dataOrList) ? dataOrList : [dataOrList];
+              for (const item of items) {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'appointments'), item);
+              }
+              setIsNewApptOpen(false);
+              notify(
+                items.length > 1
+                  ? 'Atendimento duplo salvo para as duas profissionais!'
+                  : 'Agendamento salvo com sucesso!'
+              );
+            } catch (err) {
+              setDbError(`Erro ao salvar agendamento: ${err.message}`);
+            }
+          }}
         />
       )}
 
       {isNewBlockOpen && (
         <NewBlockModal
-          onClose={() => setIsNewBlockOpen(false)}
-          defaultDate={selectedDate}
+          selectedDate={selectedDate}
+          professionals={professionals}
           activeProfile={activeProfile}
-          onSave={async (blkData) => {
-            await addDoc(
-              collection(db, 'artifacts', appId, 'public', 'data', 'blocks'),
-              { ...blkData, createdAt: new Date().toISOString() }
-            );
-            setIsNewBlockOpen(false);
-            notify('Bloqueio salvo na agenda!');
+          onClose={() => setIsNewBlockOpen(false)}
+          onSave={async (data) => {
+            try {
+              await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'blocks'), data);
+              setIsNewBlockOpen(false);
+              notify('Horário bloqueado!');
+            } catch (err) {
+              setDbError(`Erro ao bloquear horário: ${err.message}`);
+            }
           }}
         />
       )}
@@ -1344,77 +778,322 @@ export default function App() {
       {selectedAppt && (
         <AppointmentDetailModal
           appt={selectedAppt}
+          professionals={professionals}
+          activeProfile={activeProfile}
           onClose={() => setSelectedAppt(null)}
-          onUpdateStatus={async (newStatus) => {
-            await updateDoc(
-              doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id),
-              { status: newStatus }
-            );
-            setSelectedAppt(null);
-            notify(
-              newStatus === 'completed'
-                ? 'Atendimento concluído e contabilizado!'
-                : 'Agendamento confirmado!'
-            );
+          onReschedule={async ({ date, startTime, endTime, professionalId, professionalName }) => {
+            if (selectedAppt.isMock) {
+              setAppointments((prev) =>
+                prev.map((a) =>
+                  a.id === selectedAppt.id
+                    ? { ...a, date, startTime, endTime, professionalId, professionalName }
+                    : a
+                )
+              );
+              setSelectedAppt((prev) =>
+                prev ? { ...prev, date, startTime, endTime, professionalId, professionalName } : null
+              );
+              notify('Data e horário atualizados (modo teste)!');
+              return;
+            }
+            try {
+              await updateDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id),
+                { date, startTime, endTime, professionalId, professionalName }
+              );
+              setSelectedAppt((prev) =>
+                prev ? { ...prev, date, startTime, endTime, professionalId, professionalName } : null
+              );
+              notify('Data e horário atualizados com sucesso!');
+            } catch (err) {
+              setDbError(`Erro ao remarcar atendimento: ${err.message}`);
+            }
+          }}
+          onUpdateStatus={async (newStatus, paymentMethod) => {
+            if (selectedAppt.isMock) {
+              setAppointments((prev) =>
+                prev.map((a) =>
+                  a.id === selectedAppt.id
+                    ? { ...a, status: newStatus, ...(paymentMethod ? { paymentMethod } : {}) }
+                    : a
+                )
+              );
+              setSelectedAppt(null);
+              notify(
+                newStatus === 'completed'
+                  ? 'Atendimento concluído (modo teste)!'
+                  : newStatus === 'confirmed'
+                  ? 'Agendamento confirmado (modo teste)!'
+                  : 'Voltou para Pendente (modo teste)!'
+              );
+              return;
+            }
+            try {
+              const payload = { status: newStatus };
+              if (paymentMethod) payload.paymentMethod = paymentMethod;
+              await updateDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id),
+                payload
+              );
+              setSelectedAppt(null);
+              notify(
+                newStatus === 'completed'
+                  ? 'Atendimento concluído e contabilizado!'
+                  : newStatus === 'confirmed'
+                  ? 'Agendamento confirmado!'
+                  : 'Confirmação removida! Horário voltou para Pendente.'
+              );
+            } catch (err) {
+              setDbError(`Erro ao atualizar status: ${err.message}`);
+            }
+          }}
+          onUpdateExtra={async ({ extraPrice, extraDescription, totalPrice }) => {
+            if (selectedAppt.isMock) {
+              setAppointments((prev) =>
+                prev.map((a) =>
+                  a.id === selectedAppt.id
+                    ? { ...a, extraPrice, extraDescription, totalPrice }
+                    : a
+                )
+              );
+              setSelectedAppt((prev) =>
+                prev ? { ...prev, extraPrice, extraDescription, totalPrice } : null
+              );
+              notify('Valor adicional salvo (modo teste)!');
+              return;
+            }
+            try {
+              await updateDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id),
+                { extraPrice, extraDescription, totalPrice }
+              );
+              setSelectedAppt((prev) =>
+                prev ? { ...prev, extraPrice, extraDescription, totalPrice } : null
+              );
+              notify('Valor adicional salvo no atendimento!');
+            } catch (err) {
+              setDbError(`Erro ao salvar acréscimo: ${err.message}`);
+            }
           }}
           onDelete={async () => {
-            await deleteDoc(
-              doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id)
-            );
-            setSelectedAppt(null);
-            notify('Agendamento excluído.');
+            if (selectedAppt.isMock) {
+              setAppointments((prev) => prev.filter((a) => a.id !== selectedAppt.id));
+              setSelectedAppt(null);
+              notify('Agendamento de teste excluído.');
+              return;
+            }
+            try {
+              await deleteDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'appointments', selectedAppt.id)
+              );
+              setSelectedAppt(null);
+              notify('Agendamento excluído.');
+            } catch (err) {
+              setDbError(`Erro ao excluir agendamento: ${err.message}`);
+            }
           }}
         />
       )}
 
-      {isStaffAccessOpen && isMaster && (
-        <StaffAccessModal
-          users={users}
-          onClose={() => setIsStaffAccessOpen(false)}
-          onSaveCredential={handleSaveCredential}
+      {isRemindersOpen && (
+        <RemindersCenterModal
+          reminders={upcomingReminders}
+          lookaheadDays={reminderLookaheadDays}
+          onChangeLookaheadDays={setReminderLookaheadDays}
+          onClose={() => setIsRemindersOpen(false)}
+          onMarkSent={async (apptId) => {
+            const target = appointments.find((a) => a.id === apptId);
+            setAppointments((prev) =>
+              prev.map((a) => (a.id === apptId ? { ...a, reminderSent: true } : a))
+            );
+            if (target?.isMock) {
+              notify('Lembrete marcado como enviado (modo teste)!');
+              return;
+            }
+            try {
+              await updateDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'appointments', apptId),
+                { reminderSent: true }
+              );
+              notify('Lembrete marcado como enviado!');
+            } catch (err) {
+              setDbError(`Erro ao marcar lembrete: ${err.message}`);
+            }
+          }}
+          onToggleConfirm={async (apptId, newStatus) => {
+            const target = appointments.find((a) => a.id === apptId);
+            setAppointments((prev) =>
+              prev.map((a) => (a.id === apptId ? { ...a, status: newStatus } : a))
+            );
+            if (target?.isMock) {
+              notify(
+                newStatus === 'confirmed'
+                  ? 'Cliente confirmada (modo teste)!'
+                  : 'Voltou para Pendente (modo teste)!'
+              );
+              return;
+            }
+            try {
+              await updateDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'appointments', apptId),
+                { status: newStatus }
+              );
+              notify(
+                newStatus === 'confirmed'
+                  ? 'Cliente marcada como confirmada!'
+                  : 'Confirmação removida (Pendente).'
+              );
+            } catch (err) {
+              setDbError(`Erro ao atualizar confirmação: ${err.message}`);
+            }
+          }}
         />
+      )}
+
+      {isUserProfileOpen && (
+        <UserProfileModal
+          profile={activeProfile}
+          logoUrl={studioSettings.logoUrl}
+          isMaster={activeProfile.role === 'master'}
+          onClose={() => setIsUserProfileOpen(false)}
+          onSaveProfile={async (updates) => {
+            try {
+              await setDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'staff', activeProfile.id),
+                { ...activeProfile, ...updates },
+                { merge: true }
+              );
+              const updated = { ...activeProfile, ...updates };
+              setActiveProfile(updated);
+              localStorage.setItem('inspirese_profile', JSON.stringify(updated));
+              setIsUserProfileOpen(false);
+              notify('Perfil atualizado com sucesso!');
+            } catch (err) {
+              setDbError(`Erro ao atualizar perfil: ${err.message}`);
+            }
+          }}
+          onSaveLogo={async (newLogoUrl) => {
+            try {
+              await setDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'studio'),
+                { logoUrl: newLogoUrl },
+                { merge: true }
+              );
+              notify('Logo do estúdio atualizada!');
+            } catch (err) {
+              setDbError(`Erro ao salvar logo: ${err.message}`);
+            }
+          }}
+        />
+      )}
+
+      {isStaffAccessOpen && (
+        <StaffAccessModal
+          staffList={staffList}
+          onClose={() => setIsStaffAccessOpen(false)}
+          onSaveMember={async (member) => {
+            try {
+              await setDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'staff', member.id),
+                member,
+                { merge: true }
+              );
+              notify(`Acesso de ${member.name} atualizado!`);
+            } catch (err) {
+              setDbError(`Erro ao salvar acesso: ${err.message}`);
+            }
+          }}
+        />
+      )}
+
+      {isServicesModalOpen && (
+        <ServicesManagerModal
+          servicesList={servicesList}
+          onClose={() => setIsServicesModalOpen(false)}
+          onSaveService={async (service) => {
+            try {
+              const id = service.id || `srv_${Date.now()}`;
+              await setDoc(
+                doc(db, 'artifacts', appId, 'public', 'data', 'services', id),
+                { ...service, id },
+                { merge: true }
+              );
+              notify(`Serviço "${service.name}" salvo!`);
+            } catch (err) {
+              setDbError(`Erro ao salvar serviço: ${err.message}`);
+            }
+          }}
+          onDeleteService={async (id) => {
+            try {
+              await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'services', id));
+              notify('Serviço removido.');
+            } catch (err) {
+              setDbError(`Erro ao remover serviço: ${err.message}`);
+            }
+          }}
+        />
+      )}
+
+      {/* Toast */}
+      {toastMsg && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#231F20] text-[#FADADD] px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-xl flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4" />
+          {toastMsg}
+        </div>
       )}
     </div>
   );
 }
 
-// ============================================================================
-// 1. ABA AGENDA ESTILO GENDO (05:00 ÀS 22:00 + LINHA TEMPO REAL + PÉ & MÃO)
-// ============================================================================
+// ==================== AGENDA (GENDO STYLE FLUIDO) ====================
 function AgendaGendoView({
   selectedDate,
-  setSelectedDate,
-  visibleWeekDays,
-  showSunday,
-  setShowSunday,
-  profFilter,
-  setProfFilter,
+  onChangeDate,
+  professionals,
+  selectedProfFilter,
+  onChangeProfFilter,
   appointments,
   blocks,
-  onClickEmptySlot,
-  onSelectAppointment,
-  onDeleteBlock
+  activeProfile,
+  onSelectAppt,
+  onOpenNewAppt,
+  onOpenNewBlock
 }) {
-  const [nowMinutes, setNowMinutes] = useState(() => {
-    const now = new Date();
-    return now.getHours() * 60 + now.getMinutes();
-  });
+  const touchStartX = useRef(null);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = new Date();
-      setNowMinutes(now.getHours() * 60 + now.getMinutes());
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  const shiftDate = (days) => {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + days, 12, 0, 0);
+    onChangeDate(toISODate(dt));
+  };
 
-  const displayedProfessionals = useMemo(() => {
-    if (profFilter === 'all') return PROFESSIONALS;
-    return PROFESSIONALS.filter((p) => p.id === profFilter);
-  }, [profFilter]);
+  // Dias da semana atual para o seletor rápido
+  const weekDays = useMemo(() => {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const base = new Date(y, m - 1, d, 12, 0, 0);
+    const dayOfWeek = base.getDay(); // 0=Dom
+    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const list = [];
+    const labels = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+    for (let i = 0; i < 6; i++) {
+      const dt = new Date(base);
+      dt.setDate(base.getDate() + mondayOffset + i);
+      list.push({
+        label: labels[i],
+        day: dt.getDate(),
+        iso: toISODate(dt)
+      });
+    }
+    return list;
+  }, [selectedDate]);
 
-  const dayAppointments = useMemo(
-    () => appointments.filter((a) => a.date === selectedDate && a.status !== 'canceled'),
+  const visibleProfessionals = useMemo(() => {
+    if (selectedProfFilter === 'all') return professionals;
+    return professionals.filter((p) => p.id === selectedProfFilter);
+  }, [professionals, selectedProfFilter]);
+
+  const dayAppts = useMemo(
+    () => appointments.filter((a) => a.date === selectedDate && a.status !== 'cancelled'),
     [appointments, selectedDate]
   );
 
@@ -1423,330 +1102,202 @@ function AgendaGendoView({
     [blocks, selectedDate]
   );
 
-  const gridHeightPx = TOTAL_GRID_MINUTES * PIXELS_PER_MINUTE;
-  const isToday = selectedDate === toISODate(new Date());
-  const showTimeLine =
-    isToday && nowMinutes >= START_HOUR_MINUTES && nowMinutes <= END_HOUR_MINUTES;
-  const timeLineTop = (nowMinutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
-
-  const shiftWeek = (daysOffset) => {
-    const d = parseISODate(selectedDate);
-    d.setDate(d.getDate() + daysOffset);
-    setSelectedDate(toISODate(d));
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const diff = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(diff) > 60) {
+      shiftDate(diff > 0 ? -1 : 1);
+    }
+    touchStartX.current = null;
   };
 
   return (
     <div className="space-y-3">
-      <div className="bg-white p-3 rounded-3xl border border-[#F3D8DC] shadow-2xs space-y-2.5">
+      {/* Barra de Navegação de Data */}
+      <div
+        className="bg-white rounded-3xl border border-[#E8D8D5] p-3 shadow-sm space-y-2.5"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
-              onClick={() => shiftWeek(-7)}
-              className="p-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD]/60 text-[#231F20]"
+              onClick={onOpenNewBlock}
+              className="px-2.5 py-1.5 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-[11px] font-bold text-[#6D5959] flex items-center gap-1"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <Ban className="w-3.5 h-3.5" />
+              Bloquear
             </button>
             <button
-              onClick={() => setSelectedDate(toISODate(new Date()))}
-              className="px-3 py-1 rounded-xl bg-[#FADADD] text-[#231F20] text-xs font-extrabold"
+              onClick={onOpenNewAppt}
+              className="px-3 py-1.5 rounded-xl bg-[#231F20] text-[#FADADD] text-[11px] font-extrabold flex items-center gap-1"
             >
-              Hoje ({formatShortDateBR(toISODate(new Date()))})
-            </button>
-            <button
-              onClick={() => shiftWeek(7)}
-              className="p-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD]/60 text-[#231F20]"
-            >
-              <ChevronRight className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
+              Novo
             </button>
           </div>
-
-          <button
-            onClick={() => setShowSunday(!showSunday)}
-            className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition-colors ${
-              showSunday
-                ? 'bg-[#231F20] text-[#FADADD] border-[#231F20]'
-                : 'bg-[#FFF6F7] text-[#6D5959] border-[#F3D8DC]'
-            }`}
-          >
-            {showSunday ? 'Ocultar Domingo' : '+ Domingo'}
-          </button>
         </div>
 
-        <div className="grid grid-cols-6 sm:grid-cols-7 gap-1.5">
-          {visibleWeekDays.map((day) => {
-            const active = day.iso === selectedDate;
+        {/* Dias da semana */}
+        <div className="grid grid-cols-6 gap-1.5">
+          {weekDays.map((w) => {
+            const active = w.iso === selectedDate;
             return (
               <button
-                key={day.iso}
-                onClick={() => setSelectedDate(day.iso)}
-                className={`py-2 px-1 rounded-2xl flex flex-col items-center transition-all ${
+                key={w.iso}
+                onClick={() => onChangeDate(w.iso)}
+                className={`py-2 rounded-2xl text-center transition-all ${
                   active
-                    ? 'bg-[#231F20] text-[#FADADD] shadow-sm scale-[1.02]'
-                    : 'bg-[#FFF6F7] hover:bg-[#FADADD]/50 text-[#231F20]'
+                    ? 'bg-[#231F20] text-[#FADADD] shadow-sm'
+                    : 'bg-[#FAF7F5] text-[#6D5959] hover:bg-[#FADADD]/30'
                 }`}
               >
-                <span className="text-[10px] font-bold uppercase opacity-80">{day.dayName}</span>
-                <span className="text-sm font-extrabold mt-0.5">{day.dayNumber}</span>
+                <div className="text-[9px] font-bold">{w.label}</div>
+                <div className="text-sm font-extrabold">{w.day}</div>
               </button>
             );
           })}
         </div>
 
+        {/* Filtro de Profissionais */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
-            onClick={() => setProfFilter('all')}
-            className={`px-3 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${
-              profFilter === 'all'
-                ? 'bg-[#FADADD] text-[#231F20] border border-[#F3BFC6]'
-                : 'bg-[#FAF7F5] text-[#6D5959]'
+            onClick={() => onChangeProfFilter('all')}
+            className={`px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border ${
+              selectedProfFilter === 'all'
+                ? 'bg-[#231F20] text-[#FADADD] border-[#231F20]'
+                : 'bg-[#FAF7F5] text-[#6D5959] border-[#E8D8D5]'
             }`}
           >
-            Todas ({PROFESSIONALS.length})
+            Todas ({professionals.length})
           </button>
-          {PROFESSIONALS.map((p) => (
+          {professionals.map((p) => (
             <button
               key={p.id}
-              onClick={() => setProfFilter(p.id)}
-              className={`px-3 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${
-                profFilter === p.id
-                  ? 'bg-[#FADADD] text-[#231F20] border border-[#F3BFC6]'
-                  : 'bg-[#FAF7F5] text-[#6D5959]'
+              onClick={() => onChangeProfFilter(p.id)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold whitespace-nowrap border ${
+                selectedProfFilter === p.id
+                  ? 'bg-[#231F20] text-[#FADADD] border-[#231F20]'
+                  : 'bg-[#FAF7F5] text-[#6D5959] border-[#E8D8D5]'
               }`}
             >
-              {p.shortName}
+              <StaffAvatar person={p} size="sm" />
+              {p.name}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-[#F3D8DC] shadow-xs overflow-x-auto">
-        <div className="min-w-[680px]">
-          <div className="grid grid-cols-[58px_1fr] border-b border-[#F3D8DC] bg-[#FFF6F7] sticky top-0 z-20">
-            <div className="p-2 text-[10px] font-extrabold text-[#8A716A] flex items-center justify-center border-r border-[#F3D8DC]">
-              {formatShortDateBR(selectedDate)}
-            </div>
-            <div
-              className="grid"
-              style={{
-                gridTemplateColumns: `repeat(${displayedProfessionals.length}, minmax(0, 1fr))`
-              }}
-            >
-              {displayedProfessionals.map((prof) => (
+      {/* Grade de Horários com Coluna Esquerda e Cabeçalho Fixos */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] shadow-sm overflow-hidden">
+        <div className="overflow-auto max-h-[68vh] relative">
+          <div className="flex min-w-max">
+            {/* Coluna fixa de horários */}
+            <div className="sticky left-0 z-20 bg-white border-r border-[#E8D8D5] w-14 shrink-0">
+              <div className="sticky top-0 z-30 h-14 bg-[#FAF7F5] border-b border-[#E8D8D5] flex items-center justify-center text-[10px] font-extrabold text-[#6D5959]">
+                Hora
+              </div>
+              {TIME_SLOTS.map((slot) => (
                 <div
-                  key={prof.id}
-                  className="p-2.5 flex items-center justify-center gap-2 border-r border-[#F3D8DC] last:border-r-0"
+                  key={slot}
+                  style={{ height: `${SLOT_HEIGHT}px` }}
+                  className="border-b border-[#E8D8D5]/60 px-1 flex items-start justify-center pt-0.5 text-[10px] font-bold text-[#6D5959]"
                 >
-                  <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-extrabold ${prof.avatarBg}`}
-                  >
-                    {prof.shortName.slice(0, 2).toUpperCase()}
-                  </span>
-                  <span className="text-xs font-extrabold text-[#231F20] truncate">
-                    {prof.shortName}
-                  </span>
+                  {slot}
                 </div>
               ))}
             </div>
-          </div>
 
-          <div className="grid grid-cols-[58px_1fr] relative" style={{ height: `${gridHeightPx}px` }}>
-            <div className="relative border-r border-[#F3D8DC] bg-[#FFFDFD]">
-              {HOUR_TICKS.map((tick) => {
-                const topPx = (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
-                return (
-                  <div
-                    key={tick.minutes}
-                    style={{ top: `${topPx}px` }}
-                    className="absolute inset-x-0 -translate-y-1/2 text-center"
-                  >
-                    <span
-                      className={`text-[10px] ${
-                        tick.isFullHour
-                          ? 'font-extrabold text-[#231F20]'
-                          : 'font-medium text-[#8A716A]/70'
-                      }`}
-                    >
-                      {tick.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div
-              className="grid relative"
-              style={{
-                gridTemplateColumns: `repeat(${displayedProfessionals.length}, minmax(0, 1fr))`
-              }}
-            >
-              {HOUR_TICKS.map((tick) => {
-                const topPx = (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
-                return (
-                  <div
-                    key={tick.minutes}
-                    style={{ top: `${topPx}px` }}
-                    className={`absolute inset-x-0 border-t pointer-events-none ${
-                      tick.isFullHour ? 'border-[#F3D8DC]' : 'border-[#FAF0F2]'
-                    }`}
-                  />
-                );
-              })}
-
-              <div
-                style={{
-                  top: 0,
-                  height: `${(CORE_START_MINUTES - START_HOUR_MINUTES) * PIXELS_PER_MINUTE}px`,
-                  backgroundImage:
-                    'repeating-linear-gradient(45deg, rgba(250,218,221,0.22), rgba(250,218,221,0.22) 6px, transparent 6px, transparent 12px)'
-                }}
-                className="absolute inset-x-0 pointer-events-none z-0"
-              />
-              <div
-                style={{
-                  top: `${(CORE_END_MINUTES - START_HOUR_MINUTES) * PIXELS_PER_MINUTE}px`,
-                  height: `${(END_HOUR_MINUTES - CORE_END_MINUTES) * PIXELS_PER_MINUTE}px`,
-                  backgroundImage:
-                    'repeating-linear-gradient(45deg, rgba(250,218,221,0.22), rgba(250,218,221,0.22) 6px, transparent 6px, transparent 12px)'
-                }}
-                className="absolute inset-x-0 pointer-events-none z-0"
-              />
-
-              {showTimeLine && (
-                <div
-                  style={{ top: `${timeLineTop}px` }}
-                  className="absolute inset-x-0 z-20 pointer-events-none flex items-center"
-                >
-                  <span className="-ml-12 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[9px] font-extrabold shadow-xs">
-                    {minutesToTime(nowMinutes)}
-                  </span>
-                  <div className="flex-1 h-[2px] bg-rose-600" />
-                </div>
-              )}
-
-              {displayedProfessionals.map((prof) => {
-                const profAppts = dayAppointments.filter((a) => a.professionalId === prof.id);
+            {/* Colunas das Profissionais */}
+            <div className="flex flex-1">
+              {visibleProfessionals.map((prof) => {
+                const profAppts = dayAppts.filter((a) => a.professionalId === prof.id);
                 const profBlocks = dayBlocks.filter((b) => b.professionalId === prof.id);
 
                 return (
                   <div
                     key={prof.id}
-                    className="relative border-r border-[#F3D8DC] last:border-r-0 h-full"
+                    className="min-w-[160px] flex-1 border-r border-[#E8D8D5] last:border-r-0 relative"
                   >
-                    {HOUR_TICKS.slice(0, -1).map((tick) => {
-                      const topPx = (tick.minutes - START_HOUR_MINUTES) * PIXELS_PER_MINUTE;
-                      const heightPx = 30 * PIXELS_PER_MINUTE;
-                      return (
-                        <button
-                          key={tick.minutes}
-                          type="button"
-                          onClick={() => onClickEmptySlot(prof.id, tick.label)}
-                          style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                          title={`Agendar ${prof.shortName} às ${tick.label}`}
-                          className="absolute inset-x-0 hover:bg-[#FADADD]/30 transition-colors z-0"
-                        />
-                      );
-                    })}
+                    {/* Cabeçalho fixo da profissional */}
+                    <div className="sticky top-0 z-10 h-14 bg-[#FAF7F5] border-b border-[#E8D8D5] px-2 flex items-center justify-center gap-2">
+                      <StaffAvatar person={prof} size="sm" />
+                      <span className="text-xs font-extrabold text-[#231F20] truncate">
+                        {prof.name}
+                      </span>
+                    </div>
 
-                    {profBlocks.map((blk) => {
-                      const startMin = blk.fullDay
-                        ? START_HOUR_MINUTES
-                        : timeToMinutes(blk.startTime);
-                      const endMin = blk.fullDay
-                        ? END_HOUR_MINUTES
-                        : Math.max(startMin + 30, timeToMinutes(blk.endTime));
-                      const topPx = Math.max(
-                        0,
-                        (startMin - START_HOUR_MINUTES) * PIXELS_PER_MINUTE
-                      );
-                      const heightPx = Math.max(28, (endMin - startMin) * PIXELS_PER_MINUTE);
-
-                      return (
+                    {/* Área dos slots */}
+                    <div className="relative" style={{ height: `${TIME_SLOTS.length * SLOT_HEIGHT}px` }}>
+                      {TIME_SLOTS.map((slot) => (
                         <div
-                          key={blk.id}
-                          style={{
-                            top: `${topPx}px`,
-                            height: `${heightPx}px`,
-                            backgroundImage:
-                              'repeating-linear-gradient(-45deg, #525B66, #525B66 8px, #47505A 8px, #47505A 16px)'
-                          }}
-                          className="absolute inset-x-1 rounded-xl p-2 text-white shadow-xs z-10 flex flex-col justify-between overflow-hidden"
-                        >
-                          <div>
-                            <p className="text-[10px] font-bold opacity-90">
-                              {blk.fullDay ? 'Dia Inteiro' : `${blk.startTime} - ${blk.endTime}`}
-                            </p>
-                            <p className="text-xs font-extrabold truncate">
-                              Bloqueio - {blk.reason}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteBlock(blk.id)}
-                            className="self-end text-[10px] underline opacity-85 hover:opacity-100"
+                          key={slot}
+                          style={{ height: `${SLOT_HEIGHT}px` }}
+                          className="border-b border-[#E8D8D5]/40"
+                        />
+                      ))}
+
+                      {/* Bloqueios */}
+                      {profBlocks.map((blk) => {
+                        const startMin = timeToMinutes(blk.startTime) - START_HOUR * 60;
+                        const endMin = timeToMinutes(blk.endTime) - START_HOUR * 60;
+                        const top = (startMin / 30) * SLOT_HEIGHT;
+                        const height = Math.max(((endMin - startMin) / 30) * SLOT_HEIGHT, 24);
+                        return (
+                          <div
+                            key={blk.id}
+                            style={{ top: `${top}px`, height: `${height}px` }}
+                            className="absolute left-1 right-1 rounded-xl bg-slate-200/90 border border-slate-300 text-slate-700 p-1.5 text-[10px] font-bold overflow-hidden"
                           >
-                            Liberar
-                          </button>
-                        </div>
-                      );
-                    })}
-
-                    {profAppts.map((appt) => {
-                      const startMin = timeToMinutes(appt.time);
-                      const dur = Number(appt.duration || 60);
-                      const endTimeStr = minutesToTime(startMin + dur);
-                      const topPx = Math.max(
-                        0,
-                        (startMin - START_HOUR_MINUTES) * PIXELS_PER_MINUTE
-                      );
-                      const heightPx = Math.max(36, dur * PIXELS_PER_MINUTE - 2);
-
-                      const cardStyle =
-                        appt.status === 'completed'
-                          ? 'bg-[#231F20] text-white border-[#231F20]'
-                          : appt.status === 'confirmed'
-                          ? 'bg-emerald-600 text-white border-emerald-700'
-                          : 'bg-amber-400 text-[#231F20] border-amber-500';
-
-                      return (
-                        <button
-                          key={appt.id}
-                          type="button"
-                          onClick={() => onSelectAppointment(appt)}
-                          style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-                          className={`absolute inset-x-1 rounded-xl p-2 border text-left shadow-sm z-10 flex flex-col justify-between overflow-hidden transition-transform active:scale-[0.99] ${cardStyle}`}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-extrabold opacity-90 truncate">
-                                {appt.time} - {endTimeStr}
-                              </span>
-                              {appt.linkedGroupId && (
-                                <span className="px-1.5 py-0.2 rounded-md bg-[#FADADD] text-[#231F20] text-[9px] font-extrabold shrink-0">
-                                  Pé+Mão ({appt.linkedWithName})
-                                </span>
-                              )}
+                            <div className="flex items-center gap-1">
+                              <Ban className="w-3 h-3" />
+                              Bloqueado
                             </div>
-                            <p className="text-xs font-extrabold truncate mt-0.5">
-                              {appt.clientName}
-                            </p>
-                            <p className="text-[11px] opacity-90 truncate">{appt.serviceName}</p>
+                            <div className="text-[9px] truncate">{blk.reason}</div>
                           </div>
+                        );
+                      })}
 
-                          {dur >= 60 && (
-                            <div className="flex items-center justify-between text-[10px] font-bold opacity-90">
-                              <span>{formatCurrency(appt.price)}</span>
-                              <span>
-                                {appt.status === 'completed'
-                                  ? 'Concluído'
-                                  : appt.status === 'confirmed'
-                                  ? 'Confirmado'
-                                  : 'Aguardando'}
-                              </span>
+                      {/* Agendamentos */}
+                      {profAppts.map((appt) => {
+                        const startMin = timeToMinutes(appt.startTime) - START_HOUR * 60;
+                        const dur = Number(appt.duration || 60);
+                        const top = (startMin / 30) * SLOT_HEIGHT;
+                        const height = Math.max((dur / 30) * SLOT_HEIGHT - 2, 34);
+
+                        const colorClass =
+                          appt.status === 'completed'
+                            ? 'bg-sky-100 border-sky-300 text-sky-900'
+                            : appt.status === 'confirmed'
+                            ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                            : 'bg-amber-100 border-amber-300 text-amber-900';
+
+                        return (
+                          <button
+                            key={appt.id}
+                            type="button"
+                            onClick={() => onSelectAppt(appt)}
+                            style={{ top: `${top}px`, height: `${height}px` }}
+                            className={`absolute left-1 right-1 rounded-xl border p-1.5 text-left shadow-sm overflow-hidden transition-transform active:scale-95 ${colorClass}`}
+                          >
+                            <div className="text-[9px] font-extrabold leading-tight flex items-center justify-between gap-1">
+                              <span>{appt.startTime} - {appt.endTime}</span>
+                              {appt.reminderSent && <span title="Lembrete enviado">📩</span>}
                             </div>
-                          )}
-                        </button>
-                      );
-                    })}
+                            <div className="text-[11px] font-extrabold truncate leading-tight">
+                              {appt.clientName}
+                            </div>
+                            <div className="text-[9px] font-semibold truncate opacity-85">
+                              {appt.serviceName}
+                              {Number(appt.extraPrice || 0) > 0 && ` (+${formatCurrency(appt.extraPrice)})`}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
@@ -1758,1723 +1309,1563 @@ function AgendaGendoView({
   );
 }
 
-// ============================================================================
-// 2. ABA CLIENTES (CADASTRO + IMPORTAÇÃO DO GENDO EXCLUSIVA DO THIAGO)
-// ============================================================================
-function ClientesView({
-  clients,
-  appointments,
-  isMaster,
-  onAddClient,
-  onBulkImport,
-  onDeleteClient,
-  onQuickSchedule
-}) {
+// ==================== CLIENTES ====================
+function ClientesView({ clients, onAddClient, onDeleteClient }) {
   const [search, setSearch] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newPhone, setNewPhone] = useState('');
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
 
-  const filteredClients = useMemo(() => {
-    const q = search.toLowerCase().trim();
-    const list = [...clients].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    if (!q) return list;
-    return list.filter(
-      (c) =>
-        (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q)
-    );
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return clients
+      .filter((c) => !q || c.name?.toLowerCase().includes(q) || c.phone?.includes(q))
+      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }, [clients, search]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onAddClient({ name: name.trim(), phone: phone.trim(), createdAt: new Date().toISOString() });
+    setName('');
+    setPhone('');
+  };
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5] flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-extrabold text-[#231F20]">Base de Clientes Inspire-se</h2>
-          <p className="text-xs text-[#8A716A]">
-            {clients.length} clientes cadastradas para autopreenchimento na agenda
-          </p>
-        </div>
-
-        {isMaster && (
-          <button
-            onClick={() => setIsImportModalOpen(true)}
-            className="px-3.5 py-2 rounded-2xl bg-[#231F20] hover:bg-[#3A3436] text-[#FADADD] text-xs font-extrabold flex items-center gap-1.5 shadow-xs"
-          >
-            <Upload className="w-4 h-4 text-[#FADADD]" />
-            Importar do Gendo
-          </button>
-        )}
-      </div>
-
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!newName.trim()) return;
-          await onAddClient({ name: newName.trim(), phone: newPhone.trim() });
-          setNewName('');
-          setNewPhone('');
-        }}
-        className="bg-white p-4 rounded-3xl border border-[#E8D8D5] grid grid-cols-1 sm:grid-cols-3 gap-2.5"
-      >
-        <input
-          type="text"
-          required
-          placeholder="Nome da cliente..."
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          className="px-3.5 py-2.5 rounded-2xl border border-[#E8D8D5] text-xs"
-        />
-        <input
-          type="tel"
-          required
-          placeholder="WhatsApp (Ex: 17 99999-9999)"
-          value={newPhone}
-          onChange={(e) => setNewPhone(e.target.value)}
-          className="px-3.5 py-2.5 rounded-2xl border border-[#E8D8D5] text-xs"
-        />
-        <button
-          type="submit"
-          className="py-2.5 px-4 rounded-2xl bg-[#231F20] text-[#FADADD] text-xs font-extrabold flex items-center justify-center gap-1.5"
-        >
-          <UserPlus className="w-4 h-4" />
-          Salvar Cliente
-        </button>
-      </form>
-
-      <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5] space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#8A716A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm">
+        <h2 className="text-sm font-extrabold text-[#231F20] mb-3 flex items-center gap-1.5">
+          <UserPlus className="w-4 h-4 text-[#B56576]" />
+          Cadastrar Nova Cliente
+        </h2>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input
             type="text"
-            placeholder="Buscar cliente por nome ou telefone..."
+            required
+            placeholder="Nome completo"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="px-3 py-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-sm"
+          />
+          <input
+            type="tel"
+            placeholder="WhatsApp (ex: 17999999999)"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="px-3 py-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-sm"
+          />
+          <button
+            type="submit"
+            className="py-2.5 rounded-2xl bg-[#231F20] text-[#FADADD] font-extrabold text-sm"
+          >
+            Salvar Cliente
+          </button>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm space-y-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#6D5959] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Buscar cliente..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs"
+            className="w-full pl-9 pr-3 py-2 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-sm"
           />
         </div>
 
-        {filteredClients.length === 0 ? (
-          <p className="text-center text-xs text-[#8A716A] py-6">Nenhuma cliente encontrada.</p>
-        ) : (
-          <div className="divide-y divide-[#F3EAE8]">
-            {filteredClients.map((c) => {
-              const visits = appointments.filter(
-                (a) =>
-                  (a.clientName || '').toLowerCase() === (c.name || '').toLowerCase() &&
-                  a.status !== 'canceled'
-              ).length;
-
-              return (
-                <div
-                  key={c.id}
-                  className="py-3 flex flex-wrap items-center justify-between gap-2"
-                >
-                  <div>
-                    <p className="text-xs font-extrabold text-[#231F20]">{c.name}</p>
-                    <p className="text-[11px] text-[#8A716A]">
-                      {formatPhoneDisplay(c.phone) || 'Sem telefone'} • {visits} agendamento(s)
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => onQuickSchedule(c)}
-                      className="px-3 py-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD] border border-[#F3BFC6] text-[#231F20] text-[11px] font-extrabold"
-                    >
-                      + Agendar
-                    </button>
-                    {isMaster && (
-                      <button
-                        onClick={() => onDeleteClient(c.id)}
-                        className="p-1.5 rounded-xl text-[#8A716A] hover:text-red-600 hover:bg-red-50"
-                        title="Excluir cliente"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {isImportModalOpen && isMaster && (
-        <BulkImportModal
-          onClose={() => setIsImportModalOpen(false)}
-          onImport={async (list) => {
-            await onBulkImport(list);
-            setIsImportModalOpen(false);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-// ============================================================================
-// 3. ABA DESEMPENHO (SEMANAL / MENSAL / TRIMESTRAL + RELATÓRIO WHATSAPP)
-// ============================================================================
-function DesempenhoView({
-  activeProfile,
-  weeklySummary,
-  weekAppointments,
-  appointments,
-  weekDays,
-  weekStartISO,
-  weekEndISO,
-  onShiftPerfWeek,
-  onResetPerfWeek,
-  onNotify
-}) {
-  const isProf = activeProfile.role === 'professional';
-  const isReception = activeProfile.role === 'reception';
-  const isMaster = activeProfile.role === 'master';
-
-  const [reportScope, setReportScope] = useState('weekly');
-  const [selectedMonth, setSelectedMonth] = useState(() => toISODate(new Date()).slice(0, 7));
-
-  const filteredAppts = useMemo(() => {
-    if (isProf) {
-      return weekAppointments.filter((a) => a.professionalId === activeProfile.id);
-    }
-    return weekAppointments;
-  }, [isProf, weekAppointments, activeProfile.id]);
-
-  const expectedTotal = filteredAppts.reduce((s, a) => s + Number(a.price || 0), 0);
-  const completedTotal = filteredAppts
-    .filter((a) => a.status === 'completed')
-    .reduce((s, a) => s + Number(a.price || 0), 0);
-
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const thirtyDaysISO = toISODate(thirtyDaysAgo);
-  const last30Clients = appointments.filter(
-    (a) =>
-      (!isProf || a.professionalId === activeProfile.id) &&
-      a.date >= thirtyDaysISO &&
-      (a.status === 'completed' || a.status === 'confirmed')
-  ).length;
-
-  const avgClientsPerDay = (filteredAppts.length / Math.max(1, weekDays.length)).toFixed(1);
-
-  const dailyChartData = useMemo(() => {
-    return weekDays.map((day) => {
-      const dayList = filteredAppts.filter((a) => a.date === day.iso);
-      const expected = dayList.reduce((s, a) => s + Number(a.price || 0), 0);
-      const realized = dayList
-        .filter((a) => a.status === 'completed')
-        .reduce((s, a) => s + Number(a.price || 0), 0);
-      const countTotal = dayList.length;
-      const countCompleted = dayList.filter((a) => a.status === 'completed').length;
-      return {
-        label: day.dayName,
-        expected,
-        realized,
-        countTotal,
-        countCompleted
-      };
-    });
-  }, [weekDays, filteredAppts]);
-
-  const maxBarVal = isReception
-    ? Math.max(...dailyChartData.map((d) => d.countTotal), 4)
-    : Math.max(...dailyChartData.map((d) => d.expected), 100);
-
-  const statusCounts = useMemo(() => {
-    const completed = filteredAppts.filter((a) => a.status === 'completed').length;
-    const confirmed = filteredAppts.filter((a) => a.status === 'confirmed').length;
-    const pending = filteredAppts.filter((a) => a.status === 'pending').length;
-    const total = Math.max(1, completed + confirmed + pending);
-    return {
-      completed,
-      confirmed,
-      pending,
-      total,
-      pctCompleted: Math.round((completed / total) * 100),
-      pctConfirmed: Math.round((confirmed / total) * 100),
-      pctPending: Math.round((pending / total) * 100)
-    };
-  }, [filteredAppts]);
-
-  const donutGradient = `conic-gradient(
-    #231F20 0% ${statusCounts.pctCompleted}%,
-    #10b981 ${statusCounts.pctCompleted}% ${statusCounts.pctCompleted + statusCounts.pctConfirmed}%,
-    #fbbf24 ${statusCounts.pctCompleted + statusCounts.pctConfirmed}% 100%
-  )`;
-
-  const sortedRanking = useMemo(() => {
-    return [...weeklySummary].sort((a, b) => b.totalClientsWeek - a.totalClientsWeek);
-  }, [weeklySummary]);
-
-  const maxRankingClients = Math.max(...sortedRanking.map((r) => r.totalClientsWeek), 1);
-
-  const periodReportData = useMemo(() => {
-    const [yearStr, monthStr] = selectedMonth.split('-');
-    const year = Number(yearStr);
-    const month = Number(monthStr);
-
-    let startISO = `${selectedMonth}-01`;
-    let endISO = `${selectedMonth}-31`;
-    let periodLabel = `Mês ${monthStr}/${yearStr}`;
-
-    if (reportScope === 'quarterly') {
-      const quarterIndex = Math.floor((month - 1) / 3);
-      const qStartMonth = quarterIndex * 3 + 1;
-      const qEndMonth = qStartMonth + 2;
-      startISO = `${year}-${String(qStartMonth).padStart(2, '0')}-01`;
-      endISO = `${year}-${String(qEndMonth).padStart(2, '0')}-31`;
-      periodLabel = `${quarterIndex + 1}º Trimestre/${year} (${String(qStartMonth).padStart(
-        2,
-        '0'
-      )}/${year} a ${String(qEndMonth).padStart(2, '0')}/${year})`;
-    }
-
-    const periodAppts = appointments.filter(
-      (a) =>
-        a.date >= startISO &&
-        a.date <= endISO &&
-        a.status !== 'canceled' &&
-        (!isProf || a.professionalId === activeProfile.id)
-    );
-
-    const completedAppts = periodAppts.filter((a) => a.status === 'completed');
-    const totalGross = completedAppts.reduce((s, a) => s + Number(a.price || 0), 0);
-    const expectedGross = periodAppts.reduce((s, a) => s + Number(a.price || 0), 0);
-    const studioNet = totalGross * 0.5;
-
-    const byProf = PROFESSIONALS.map((p) => {
-      const list = periodAppts.filter((a) => a.professionalId === p.id);
-      const done = list.filter((a) => a.status === 'completed');
-      const gross = done.reduce((s, a) => s + Number(a.price || 0), 0);
-      return {
-        prof: p,
-        totalCount: list.length,
-        doneCount: done.length,
-        gross,
-        studioShare: gross * 0.5
-      };
-    });
-
-    const byServiceMap = {};
-    completedAppts.forEach((a) => {
-      if (!byServiceMap[a.serviceName]) {
-        byServiceMap[a.serviceName] = { count: 0, total: 0 };
-      }
-      byServiceMap[a.serviceName].count += 1;
-      byServiceMap[a.serviceName].total += Number(a.price || 0);
-    });
-
-    const byService = Object.entries(byServiceMap)
-      .map(([name, info]) => ({ name, ...info }))
-      .sort((a, b) => b.total - a.total);
-
-    return {
-      periodLabel,
-      totalCount: periodAppts.length,
-      doneCount: completedAppts.length,
-      totalGross,
-      expectedGross,
-      studioNet,
-      byProf,
-      byService
-    };
-  }, [appointments, selectedMonth, reportScope, isProf, activeProfile.id]);
-
-  const weeklyWhatsAppReportText = useMemo(() => {
-    const studioTotalCount = weekAppointments.length;
-    const studioCompletedCount = weekAppointments.filter((a) => a.status === 'completed').length;
-    const studioGrossCompleted = weeklySummary.reduce((s, i) => s + i.completedGross, 0);
-    const studioGrossExpected = weeklySummary.reduce((s, i) => s + i.expectedGross, 0);
-    const studioFinalReceivable = studioGrossCompleted * 0.5;
-
-    const lines = [
-      `*RELATORIO SEMANAL - INSPIRE-SE NAILS STUDIO*`,
-      `Periodo: ${formatShortDateBR(weekStartISO)} a ${formatShortDateBR(weekEndISO)}`,
-      ``,
-      `*RESUMO GERAL DO ESTUDIO:*`,
-      `- Atendimentos na semana: ${studioTotalCount} (${studioCompletedCount} concluidos)`,
-      `- Faturamento bruto concluido: ${formatCurrency(studioGrossCompleted)}`,
-      `- Expectativa total da semana: ${formatCurrency(studioGrossExpected)}`,
-      `- *Valor final a receber pelo estudio (50%): ${formatCurrency(studioFinalReceivable)}*`,
-      ``,
-      `*DETALHAMENTO POR PROFISSIONAL:*`
-    ];
-
-    weeklySummary.forEach((item) => {
-      lines.push(
-        `- *${item.professional.shortName}:* ${item.totalClientsWeek} atend. (${item.completedCount} concl.) | Bruto: ${formatCurrency(
-          item.completedGross
-        )} | *Repasse Domingo: ${formatCurrency(item.studioShareCompleted)}*`
-      );
-    });
-
-    lines.push(``, `Fechamento gerado pelo sistema Inspire-se.`);
-    return lines.join('\n');
-  }, [weekAppointments, weeklySummary, weekStartISO, weekEndISO]);
-
-  const isWeekendClosingDay = useMemo(() => {
-    const day = new Date().getDay();
-    return day === 6 || day === 0;
-  }, []);
-
-  const handleSendWeeklyReportWhatsApp = () => {
-    const url = `https://wa.me/?text=${encodeURIComponent(weeklyWhatsAppReportText)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleCopyReport = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(weeklyWhatsAppReportText);
-      onNotify('Relatório copiado! Cole no WhatsApp da equipe.');
-    }
-  };
-
-  const handleSendIndividualReminder = (item) => {
-    const msg = [
-      `Ola, *${item.professional.shortName}*!`,
-      ``,
-      `Segue o resumo do seu fechamento semanal na *Inspire-se Nails Studio* (${formatShortDateBR(
-        weekStartISO
-      )} a ${formatShortDateBR(weekEndISO)}):`,
-      `- Atendimentos realizados: ${item.completedCount} (de ${item.totalClientsWeek} agendados)`,
-      `- Faturamento bruto: ${formatCurrency(item.completedGross)}`,
-      `- *Valor do repasse ao estudio (50%): ${formatCurrency(item.studioShareCompleted)}*`,
-      ``,
-      `Lembrete do acerto semanal de domingo. Obrigado!`
-    ].join('\n');
-
-    const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="bg-white p-3.5 rounded-3xl border border-[#F3D8DC] space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 bg-[#FFF6F7] p-1 rounded-2xl border border-[#F3D8DC]">
-            <button
-              onClick={() => setReportScope('weekly')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
-                reportScope === 'weekly'
-                  ? 'bg-[#231F20] text-[#FADADD]'
-                  : 'text-[#6D5959] hover:bg-[#FADADD]/40'
-              }`}
-            >
-              Semanal
-            </button>
-            <button
-              onClick={() => setReportScope('monthly')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
-                reportScope === 'monthly'
-                  ? 'bg-[#231F20] text-[#FADADD]'
-                  : 'text-[#6D5959] hover:bg-[#FADADD]/40'
-              }`}
-            >
-              Mensal
-            </button>
-            <button
-              onClick={() => setReportScope('quarterly')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
-                reportScope === 'quarterly'
-                  ? 'bg-[#231F20] text-[#FADADD]'
-                  : 'text-[#6D5959] hover:bg-[#FADADD]/40'
-              }`}
-            >
-              Trimestral
-            </button>
-          </div>
-
-          {reportScope === 'weekly' ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => onShiftPerfWeek(-7)}
-                className="px-2.5 py-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD]/50 border border-[#F3D8DC] text-xs font-bold text-[#231F20] flex items-center gap-1"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Anterior
-              </button>
-              <button
-                onClick={onResetPerfWeek}
-                className="px-2.5 py-1.5 rounded-xl bg-[#FADADD] border border-[#F3BFC6] text-xs font-extrabold text-[#231F20]"
-              >
-                Atual
-              </button>
-              <button
-                onClick={() => onShiftPerfWeek(7)}
-                className="px-2.5 py-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD]/50 border border-[#F3D8DC] text-xs font-bold text-[#231F20] flex items-center gap-1"
-              >
-                Próxima
-                <ChevronRight className="w-4 h-4" />
-              </button>
+        <div className="divide-y divide-[#E8D8D5]">
+          {filtered.length === 0 ? (
+            <div className="text-center py-8 text-xs font-bold text-[#6D5959]">
+              Nenhuma cliente encontrada.
             </div>
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#8A716A]">Referência:</span>
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-[#F3D8DC] bg-[#FFF6F7] text-xs font-extrabold text-[#231F20]"
-              />
-            </div>
+            filtered.map((c) => (
+              <div key={c.id} className="py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-extrabold text-[#231F20]">{c.name}</div>
+                  <div className="text-xs text-[#6D5959]">{c.phone || 'Sem telefone'}</div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {c.phone && (
+                    <a
+                      href={`https://wa.me/55${cleanPhone(c.phone)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </a>
+                  )}
+                  <button
+                    onClick={() => onDeleteClient(c.id)}
+                    className="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))
           )}
         </div>
       </div>
-
-      {reportScope !== 'weekly' ? (
-        <div className="space-y-4">
-          <div className="bg-[#231F20] text-white p-5 rounded-3xl shadow-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FADADD]">
-              Relatório Consolidado • {periodReportData.periodLabel}
-            </p>
-            <h2 className="text-xl font-extrabold mt-0.5">
-              {isProf
-                ? `Desempenho ${reportScope === 'monthly' ? 'Mensal' : 'Trimestral'} • ${
-                    activeProfile.shortName
-                  }`
-                : `Relatório ${
-                    reportScope === 'monthly' ? 'Mensal' : 'Trimestral'
-                  } • Inspire-se`}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-              <p className="text-[11px] font-bold text-[#8A716A] uppercase">Total Atendimentos</p>
-              <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                {periodReportData.totalCount}
-              </p>
-              <p className="text-[11px] text-[#8A716A] mt-0.5">
-                {periodReportData.doneCount} concluídos
-              </p>
-            </div>
-
-            {!isReception && (
-              <>
-                <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-                  <p className="text-[11px] font-bold text-emerald-700 uppercase">
-                    Faturamento Concluído
-                  </p>
-                  <p className="text-xl font-extrabold text-emerald-700 mt-1">
-                    {formatCurrency(periodReportData.totalGross)}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">Bruto no período</p>
-                </div>
-
-                <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
-                  <p className="text-[11px] font-bold text-[#231F20] uppercase">
-                    {isProf ? 'Sua Parte (50%)' : 'Receita Estúdio (50%)'}
-                  </p>
-                  <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                    {formatCurrency(periodReportData.studioNet)}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">Líquido 50/50</p>
-                </div>
-
-                <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-                  <p className="text-[11px] font-bold text-[#6D5959] uppercase">Ticket Médio</p>
-                  <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                    {formatCurrency(
-                      periodReportData.doneCount > 0
-                        ? periodReportData.totalGross / periodReportData.doneCount
-                        : 0
-                    )}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">Por atendimento</p>
-                </div>
-              </>
-            )}
-          </div>
-
-          {!isProf && (
-            <div className="bg-white p-5 rounded-3xl border border-[#E8D8D5] space-y-3">
-              <h3 className="font-extrabold text-sm text-[#231F20]">
-                Produção por Profissional ({periodReportData.periodLabel})
-              </h3>
-              <div className="divide-y divide-[#F3EAE8]">
-                {periodReportData.byProf.map((row) => (
-                  <div
-                    key={row.prof.id}
-                    className="py-2.5 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <p className="font-extrabold text-[#231F20]">{row.prof.shortName}</p>
-                      <p className="text-[#8A716A]">
-                        {row.doneCount} concluídos de {row.totalCount} agendados
-                      </p>
-                    </div>
-                    {!isReception && (
-                      <div className="text-right">
-                        <p className="font-extrabold text-[#231F20]">
-                          Bruto: {formatCurrency(row.gross)}
-                        </p>
-                        <p className="text-[11px] font-bold text-[#B56576]">
-                          Estúdio (50%): {formatCurrency(row.studioShare)}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="bg-white p-5 rounded-3xl border border-[#E8D8D5] space-y-3">
-            <h3 className="font-extrabold text-sm text-[#231F20]">
-              Serviços Mais Realizados no Período
-            </h3>
-            {periodReportData.byService.length === 0 ? (
-              <p className="text-xs text-[#8A716A] py-3">
-                Nenhum atendimento concluído neste período.
-              </p>
-            ) : (
-              <div className="divide-y divide-[#F3EAE8]">
-                {periodReportData.byService.map((srv) => (
-                  <div key={srv.name} className="py-2.5 flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#231F20]">
-                      {srv.name} ({srv.count}x)
-                    </span>
-                    {!isReception && (
-                      <span className="font-extrabold text-[#6D5959]">
-                        {formatCurrency(srv.total)}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="bg-[#231F20] text-white p-5 rounded-3xl shadow-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FADADD]">
-              Semana {formatShortDateBR(weekStartISO)} a {formatShortDateBR(weekEndISO)}
-            </p>
-            <h2 className="text-xl font-extrabold mt-0.5">
-              {isProf
-                ? `Meu Desempenho • ${activeProfile.shortName}`
-                : isReception
-                ? 'Volume de Atendimentos • Equipe Inspire-se'
-                : 'Desempenho Geral Inspire-se'}
-            </h2>
-          </div>
-
-          {isMaster && (
-            <div className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-[#FADADD] space-y-3 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FADADD] text-[#231F20] text-[10px] font-extrabold uppercase">
-                    {isWeekendClosingDay
-                      ? 'Fechamento de Fim de Semana Ativo'
-                      : 'Relatório Semanal & Lembrete Domingo'}
-                  </span>
-                  <h3 className="font-extrabold text-sm sm:text-base text-[#231F20] mt-1">
-                    Resumo Semanal para WhatsApp & Cobrança de Domingo
-                  </h3>
-                  <p className="text-xs text-[#8A716A]">
-                    Consolidado com total de atendimentos, faturamento bruto, repasse de cada
-                    profissional e valor final do estúdio.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={handleCopyReport}
-                    className="px-3 py-2 rounded-xl bg-[#FAF7F5] hover:bg-[#F3EAE8] border border-[#E8D8D5] text-xs font-extrabold text-[#231F20] flex items-center gap-1.5"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    Copiar Texto
-                  </button>
-                  <button
-                    onClick={handleSendWeeklyReportWhatsApp}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Enviar Relatório Geral no WhatsApp
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-[#FFF6F7] border border-[#F3D8DC] space-y-2">
-                <p className="text-[11px] font-extrabold uppercase text-[#231F20]">
-                  Enviar Lembrete Individual de Acerto (Domingo) por Profissional:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {weeklySummary.map((item) => (
-                    <button
-                      key={item.professional.id}
-                      onClick={() => handleSendIndividualReminder(item)}
-                      className="p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-[#F3D8DC] hover:border-emerald-300 text-left transition-colors flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <p className="text-xs font-extrabold text-[#231F20]">
-                          {item.professional.shortName}
-                        </p>
-                        <p className="text-[11px] text-[#8A716A]">
-                          {item.completedCount} atend. •{' '}
-                          <strong className="text-[#231F20]">
-                            {formatCurrency(item.studioShareCompleted)}
-                          </strong>
-                        </p>
-                      </div>
-                      <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-              <p className="text-[11px] font-bold text-[#8A716A] uppercase">Clientes na Semana</p>
-              <p className="text-xl font-extrabold text-[#231F20] mt-1">{filteredAppts.length}</p>
-              <p className="text-[11px] text-[#8A716A] mt-0.5">
-                {statusCounts.completed} concluídos
-              </p>
-            </div>
-
-            <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-              <p className="text-[11px] font-bold text-[#8A716A] uppercase">Últimos 30 Dias</p>
-              <p className="text-xl font-extrabold text-[#B56576] mt-1">{last30Clients}</p>
-              <p className="text-[11px] text-[#8A716A] mt-0.5">Atendimentos realizados</p>
-            </div>
-
-            {isReception ? (
-              <>
-                <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-                  <p className="text-[11px] font-bold text-emerald-700 uppercase">Média Diária</p>
-                  <p className="text-xl font-extrabold text-emerald-700 mt-1">
-                    {avgClientsPerDay}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">Clientes por dia</p>
-                </div>
-                <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
-                  <p className="text-[11px] font-bold text-[#231F20] uppercase">Confirmados</p>
-                  <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                    {statusCounts.confirmed + statusCounts.completed}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">
-                    {statusCounts.pending} aguardando
-                  </p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-                  <p className="text-[11px] font-bold text-[#8A716A] uppercase">
-                    Expectativa Semana
-                  </p>
-                  <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                    {formatCurrency(expectedTotal)}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">Bruto agendado</p>
-                </div>
-
-                <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
-                  <p className="text-[11px] font-bold text-[#231F20] uppercase">
-                    Bruto Concluído
-                  </p>
-                  <p className="text-xl font-extrabold text-[#231F20] mt-1">
-                    {formatCurrency(completedTotal)}
-                  </p>
-                  <p className="text-[11px] text-[#8A716A] mt-0.5">Já finalizado</p>
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 bg-white p-5 rounded-3xl border border-[#E8D8D5] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-extrabold text-sm text-[#231F20]">
-                    {isReception
-                      ? 'Volume de Atendimentos por Dia'
-                      : 'Expectativa vs. Bruto Concluído na Semana'}
-                  </h3>
-                  <p className="text-xs text-[#8A716A]">Acompanhamento diário da semana</p>
-                </div>
-                <div className="flex items-center gap-3 text-[11px] font-bold">
-                  <span className="flex items-center gap-1 text-[#8A716A]">
-                    <span className="w-2.5 h-2.5 rounded-xs bg-[#FADADD] inline-block" />{' '}
-                    {isReception ? 'Agendados' : 'Previsto'}
-                  </span>
-                  <span className="flex items-center gap-1 text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-xs bg-[#231F20] inline-block" />{' '}
-                    Concluído
-                  </span>
-                </div>
-              </div>
-
-              <div className="h-48 flex items-end justify-between gap-2 pt-4 px-2 border-b border-[#F3EAE8]">
-                {dailyChartData.map((d) => {
-                  const valExp = isReception ? d.countTotal : d.expected;
-                  const valReal = isReception ? d.countCompleted : d.realized;
-                  const expPct = Math.round((valExp / maxBarVal) * 100);
-                  const realPct = Math.round((valReal / maxBarVal) * 100);
-                  return (
-                    <div key={d.label} className="flex-1 flex flex-col items-center gap-1.5 h-full">
-                      <div className="w-full flex-1 flex items-end justify-center gap-1">
-                        <div
-                          style={{ height: `${Math.max(6, expPct)}%` }}
-                          title={`Previsto: ${isReception ? d.countTotal : formatCurrency(d.expected)}`}
-                          className="w-3 sm:w-4 bg-[#FADADD] rounded-t-lg transition-all duration-500"
-                        />
-                        <div
-                          style={{ height: `${Math.max(4, realPct)}%` }}
-                          title={`Concluído: ${
-                            isReception ? d.countCompleted : formatCurrency(d.realized)
-                          }`}
-                          className="w-3 sm:w-4 bg-[#231F20] rounded-t-lg transition-all duration-500"
-                        />
-                      </div>
-                      <span className="text-[11px] font-extrabold text-[#231F20]">{d.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-3xl border border-[#E8D8D5] flex flex-col justify-between space-y-4">
-              <div>
-                <h3 className="font-extrabold text-sm text-[#231F20]">Status da Agenda</h3>
-                <p className="text-xs text-[#8A716A]">Proporção dos horários da semana</p>
-              </div>
-
-              <div className="flex items-center justify-center py-2">
-                <div
-                  style={{ background: donutGradient }}
-                  className="w-36 h-36 rounded-full flex items-center justify-center shadow-inner relative"
-                >
-                  <div className="w-22 h-22 rounded-full bg-white flex flex-col items-center justify-center shadow-2xs">
-                    <span className="text-lg font-extrabold text-[#231F20]">
-                      {filteredAppts.length}
-                    </span>
-                    <span className="text-[10px] font-bold text-[#8A716A]">Horários</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#231F20]" /> Concluídos
-                  </span>
-                  <span className="font-extrabold">
-                    {statusCounts.completed} ({statusCounts.pctCompleted}%)
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Confirmados
-                  </span>
-                  <span className="font-extrabold">
-                    {statusCounts.confirmed} ({statusCounts.pctConfirmed}%)
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-[#231F20]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> Aguardando
-                  </span>
-                  <span className="font-extrabold">
-                    {statusCounts.pending} ({statusCounts.pctPending}%)
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {!isProf && (
-            <div className="bg-white p-5 rounded-3xl border border-[#E8D8D5] space-y-3">
-              <div>
-                <h3 className="font-extrabold text-sm text-[#231F20]">
-                  Atendimentos por Profissional na Semana
-                </h3>
-                <p className="text-xs text-[#8A716A]">
-                  Comparativo de volume de clientes atendidos pela equipe
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {sortedRanking.map((item, idx) => {
-                  const pct = Math.round((item.totalClientsWeek / maxRankingClients) * 100);
-                  return (
-                    <div key={item.professional.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-extrabold text-[#231F20]">
-                          #{idx + 1} {item.professional.shortName}
-                        </span>
-                        {isReception ? (
-                          <span className="font-bold text-[#6D5959]">
-                            <strong>{item.totalClientsWeek} atendimentos</strong> (
-                            {item.completedCount} concluídos)
-                          </span>
-                        ) : (
-                          <span className="font-bold text-[#6D5959]">
-                            <strong>{item.totalClientsWeek} clientes</strong> • Bruto:{' '}
-                            <strong>{formatCurrency(item.completedGross)}</strong> / Prev:{' '}
-                            {formatCurrency(item.expectedGross)}
-                          </span>
-                        )}
-                      </div>
-                      <div className="w-full h-2.5 bg-[#FFF6F7] rounded-full overflow-hidden border border-[#F3D8DC]">
-                        <div
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: item.professional.dotColor
-                          }}
-                          className="h-full rounded-full transition-all duration-500"
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
 
-// ============================================================================
-// 4. ABA FINANCEIRO (SEMANA A SEMANA + FILTRO POR SERVIÇO + REPASSE 50/50)
-// ============================================================================
-function FinanceiroView({
-  activeProfile,
-  services,
-  weeklySummary,
-  transactions,
-  weekStartISO,
-  weekEndISO,
-  onShiftFinanceWeek,
-  onResetFinanceWeek,
-  onConfirmPayout,
-  onAddExpense,
-  onDeleteTransaction
-}) {
-  const isMaster = activeProfile.role === 'master';
-  const [selectedServiceFilter, setSelectedServiceFilter] = useState('all');
+// ==================== DESEMPENHO ====================
+function DesempenhoView({ appointments, professionals, activeProfile }) {
+  const isProf = activeProfile.role === 'professional';
+  const isReception = activeProfile.role === 'reception';
+  const [periodMode, setPeriodMode] = useState('weekly'); // 'weekly' | 'monthly' | 'quarterly'
+  const [periodOffset, setPeriodOffset] = useState(0);
 
-  const [expCategory, setExpCategory] = useState(EXPENSE_CATEGORIES[0]);
-  const [expDesc, setExpDesc] = useState('');
-  const [expAmount, setExpAmount] = useState('');
+  const now = new Date();
+  const todayClean = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
 
-  const filteredWeeklySummary = useMemo(() => {
-    const visibleList = isMaster
-      ? weeklySummary
-      : weeklySummary.filter((item) => item.professional.id === activeProfile.id);
+  const getWeekBounds = (offsetWeeks = 0) => {
+    const base = new Date(todayClean);
+    base.setDate(base.getDate() + offsetWeeks * 7);
+    const day = base.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    const mon = new Date(base);
+    mon.setDate(base.getDate() + diffToMon);
+    const sun = new Date(mon);
+    sun.setDate(mon.getDate() + 6);
+    return { start: toISODate(mon), end: toISODate(sun) };
+  };
 
-    return visibleList.map((item) => {
-      const filteredItems =
-        selectedServiceFilter === 'all'
-          ? item.completedItems
-          : item.completedItems.filter((srv) => srv.serviceName === selectedServiceFilter);
+  const getMonthBounds = (offsetMonths = 0) => {
+    const start = new Date(now.getFullYear(), now.getMonth() + offsetMonths, 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + offsetMonths + 1, 0);
+    return { start: toISODate(start), end: toISODate(end), dateObj: start };
+  };
 
-      const filteredGross = filteredItems.reduce((s, a) => s + Number(a.price || 0), 0);
-      const filteredStudioShare = filteredGross * 0.5;
-      const filteredProfShare = filteredGross * 0.5;
+  const getQuarterBounds = (offsetQuarters = 0) => {
+    const currentQ = Math.floor(now.getMonth() / 3);
+    const startMonth = (currentQ + offsetQuarters) * 3;
+    const start = new Date(now.getFullYear(), startMonth, 1);
+    const end = new Date(now.getFullYear(), startMonth + 3, 0);
+    return { start: toISODate(start), end: toISODate(end), dateObj: start };
+  };
 
-      return {
-        ...item,
-        filteredItems,
-        filteredGross,
-        filteredStudioShare,
-        filteredProfShare
-      };
+  const activeBounds = useMemo(() => {
+    if (periodMode === 'weekly') return getWeekBounds(periodOffset);
+    if (periodMode === 'quarterly') return getQuarterBounds(periodOffset);
+    return getMonthBounds(periodOffset);
+  }, [periodMode, periodOffset]);
+
+  const prevBounds = useMemo(() => {
+    if (periodMode === 'weekly') return getWeekBounds(periodOffset - 1);
+    if (periodMode === 'quarterly') return getQuarterBounds(periodOffset - 1);
+    return getMonthBounds(periodOffset - 1);
+  }, [periodMode, periodOffset]);
+
+  const periodLabel = useMemo(() => {
+    if (periodMode === 'weekly') {
+      const prefix = periodOffset === 0 ? 'Semana Atual • ' : periodOffset === -1 ? 'Semana Passada • ' : '';
+      return `${prefix}${formatDateBR(activeBounds.start)} a ${formatDateBR(activeBounds.end)}`;
+    }
+    if (periodMode === 'quarterly') {
+      const qNum = Math.floor(activeBounds.dateObj.getMonth() / 3) + 1;
+      const yr = activeBounds.dateObj.getFullYear();
+      const prefix = periodOffset === 0 ? 'Trimestre Atual • ' : '';
+      return `${prefix}${qNum}º Trimestre de ${yr}`;
+    }
+    const label = activeBounds.dateObj.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    return periodOffset === 0 ? `Mês Atual • ${label}` : label;
+  }, [periodMode, periodOffset, activeBounds]);
+
+  // Todos os agendamentos do período (para status e expectativa)
+  const periodAllAppts = useMemo(() => {
+    return appointments.filter((a) => {
+      if (a.status === 'cancelled') return false;
+      if (a.date < activeBounds.start || a.date > activeBounds.end) return false;
+      if (isProf && a.professionalId !== activeProfile.id) return false;
+      return true;
     });
-  }, [weeklySummary, isMaster, activeProfile.id, selectedServiceFilter]);
+  }, [appointments, activeBounds, isProf, activeProfile.id]);
 
-  const totalWeekStudioReceivable = weeklySummary.reduce((s, i) => s + i.studioShare, 0);
-  const totalWeekPaid = weeklySummary.reduce((s, i) => s + i.paidThisWeek, 0);
-  const totalWeekPending = weeklySummary.reduce((s, i) => s + i.remainingToPay, 0);
+  const statusCounts = useMemo(() => {
+    return {
+      completed: periodAllAppts.filter((a) => a.status === 'completed').length,
+      confirmed: periodAllAppts.filter((a) => a.status === 'confirmed').length,
+      pending: periodAllAppts.filter((a) => a.status === 'pending' || !a.status).length,
+      total: periodAllAppts.length
+    };
+  }, [periodAllAppts]);
 
-  const totalPayoutsIn = transactions
-    .filter((t) => t.type === 'payout_in')
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-  const totalExpensesOut = transactions
-    .filter((t) => t.type === 'expense')
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-  const netStudioBalance = totalPayoutsIn - totalExpensesOut;
+  const completionPct = statusCounts.total > 0
+    ? Math.round((statusCounts.completed / statusCounts.total) * 100)
+    : 0;
+
+  const periodCompletedAppts = useMemo(
+    () => periodAllAppts.filter((a) => a.status === 'completed'),
+    [periodAllAppts]
+  );
+
+  const prevCompletedAppts = useMemo(() => {
+    return appointments.filter((a) => {
+      if (a.status !== 'completed') return false;
+      if (a.date < prevBounds.start || a.date > prevBounds.end) return false;
+      if (isProf && a.professionalId !== activeProfile.id) return false;
+      return true;
+    });
+  }, [appointments, prevBounds, isProf, activeProfile.id]);
+
+  const sumVal = (list) =>
+    list.reduce((acc, a) => acc + Number(a.totalPrice ?? a.price ?? 0), 0);
+
+  const currentTotal = sumVal(periodCompletedAppts);
+  const prevTotal = sumVal(prevCompletedAppts);
+  const maxCompare = Math.max(currentTotal, prevTotal, 1);
+
+  // Atendimentos por Profissional no período (Master / Recepção)
+  const profStats = useMemo(() => {
+    return professionals
+      .map((p) => {
+        const all = periodAllAppts.filter((a) => a.professionalId === p.id);
+        const done = all.filter((a) => a.status === 'completed');
+        const totalVal = sumVal(done);
+        return {
+          prof: p,
+          planned: all.length,
+          completed: done.length,
+          totalVal
+        };
+      })
+      .sort((a, b) => b.completed - a.completed || b.planned - a.planned);
+  }, [professionals, periodAllAppts]);
+
+  // Distribuição por serviço (Período Atual vs. Anterior)
+  const serviceStats = useMemo(() => {
+    const map = {};
+    periodCompletedAppts.forEach((a) => {
+      const name = a.serviceName || 'Outro';
+      if (!map[name]) map[name] = { name, count: 0, prevCount: 0, total: 0 };
+      map[name].count += 1;
+      map[name].total += Number(a.totalPrice ?? a.price ?? 0);
+    });
+    prevCompletedAppts.forEach((a) => {
+      const name = a.serviceName || 'Outro';
+      if (!map[name]) map[name] = { name, count: 0, prevCount: 0, total: 0 };
+      map[name].prevCount += 1;
+    });
+    return Object.values(map).sort((a, b) => b.count - a.count || b.prevCount - a.prevCount);
+  }, [periodCompletedAppts, prevCompletedAppts]);
+
+  const currentServiceStats = useMemo(
+    () => serviceStats.filter((s) => s.count > 0),
+    [serviceStats]
+  );
+
+  const totalServicesCount = currentServiceStats.reduce((acc, s) => acc + s.count, 0) || 1;
+  const donutColors = ['#231F20', '#B56576', '#E5989B', '#D4A373', '#6D6875', '#8E9AAF'];
+  let cumulativePct = 0;
+  const donutSegments = currentServiceStats.slice(0, 6).map((s, idx) => {
+    const pct = (s.count / totalServicesCount) * 100;
+    const seg = { ...s, pct, offset: cumulativePct, color: donutColors[idx % donutColors.length] };
+    cumulativePct += pct;
+    return seg;
+  });
+
+  const buildWhatsappSummary = () => {
+    let msg = isProf
+      ? `✨ *Meu Desempenho — ${activeProfile.name}*\n`
+      : `📊 *Resumo de Desempenho — Inspire-se Nails Studio*\n`;
+    msg += `Período: ${periodLabel}\n\n`;
+    msg += `• Previstos: *${statusCounts.total}* | Concluídos: *${statusCounts.completed}* (${completionPct}%)\n`;
+    msg += `• Confirmados: *${statusCounts.confirmed}* | Aguardando: *${statusCounts.pending}*\n`;
+    if (!isReception) msg += `• Faturamento Concluído: *${formatCurrency(currentTotal)}*\n`;
+    return encodeURIComponent(msg);
+  };
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-3xl border border-[#F3D8DC] space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-extrabold uppercase text-[#B56576]">
-              Fechamento Semanal (Seg a Sáb • Acerto Domingo)
-            </p>
-            <h2 className="text-base font-extrabold text-[#231F20]">
-              Semana {formatShortDateBR(weekStartISO)} a {formatShortDateBR(weekEndISO)}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-1.5">
+      {/* Seletor Semanal | Mensal | Trimestral + Navegador */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-3 shadow-sm space-y-2.5">
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { id: 'weekly', label: 'Semanal' },
+            { id: 'monthly', label: 'Mensal' },
+            { id: 'quarterly', label: 'Trimestral' }
+          ].map((m) => (
             <button
-              onClick={() => onShiftFinanceWeek(-7)}
-              className="px-2.5 py-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD]/50 border border-[#F3D8DC] text-xs font-bold text-[#231F20] flex items-center gap-1"
+              key={m.id}
+              onClick={() => {
+                setPeriodMode(m.id);
+                setPeriodOffset(0);
+              }}
+              className={`py-2 rounded-2xl text-xs font-extrabold border transition-all ${
+                periodMode === m.id
+                  ? 'bg-[#231F20] text-[#FADADD] border-[#231F20]'
+                  : 'bg-[#FAF7F5] text-[#6D5959] border-[#E8D8D5]'
+              }`}
             >
-              <ChevronLeft className="w-4 h-4" />
-              Anterior
+              {m.label}
             </button>
-            <button
-              onClick={onResetFinanceWeek}
-              className="px-2.5 py-1.5 rounded-xl bg-[#FADADD] border border-[#F3BFC6] text-xs font-extrabold text-[#231F20]"
-            >
-              Atual
-            </button>
-            <button
-              onClick={() => onShiftFinanceWeek(7)}
-              className="px-2.5 py-1.5 rounded-xl bg-[#FFF6F7] hover:bg-[#FADADD]/50 border border-[#F3D8DC] text-xs font-bold text-[#231F20] flex items-center gap-1"
-            >
-              Próxima
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F3EAE8]">
-          <span className="text-xs font-bold text-[#6D5959] flex items-center gap-1">
-            <Filter className="w-3.5 h-3.5 text-[#B56576]" />
-            Filtrar por Serviço:
-          </span>
-          <select
-            value={selectedServiceFilter}
-            onChange={(e) => setSelectedServiceFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-[#F3D8DC] bg-[#FFF6F7] text-xs font-extrabold text-[#231F20]"
+        <div className="flex items-center justify-between gap-2">
+          <button
+            onClick={() => setPeriodOffset((o) => o - 1)}
+            className="p-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5]"
+            title="Período anterior"
           >
-            <option value="all">Todos os Serviços Concluídos</option>
-            {services.map((s) => (
-              <option key={s.id} value={s.name}>
-                {s.name} ({formatCurrency(s.price)})
-              </option>
-            ))}
-          </select>
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <div className="text-center">
+            <div className="text-xs font-extrabold text-[#231F20] capitalize">
+              {periodLabel}
+            </div>
+            <div className="text-[10px] font-semibold text-[#B56576]">
+              Comparando com período anterior
+            </div>
+          </div>
+          <button
+            onClick={() => setPeriodOffset((o) => o + 1)}
+            className="p-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5]"
+            title="Próximo período"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
-      {isMaster && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white p-4 rounded-3xl border border-[#E8D8D5]">
-            <p className="text-[11px] font-bold text-[#8A716A] uppercase">
-              Repasse Previsto (Semana)
+      {/* Cabeçalho Personalizado */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <StaffAvatar person={activeProfile} size="lg" />
+          <div className="min-w-0">
+            <h2 className="text-base font-extrabold text-[#231F20] truncate">
+              {isProf ? `Olá, ${activeProfile.name}! ✨` : 'Desempenho da Equipe'}
+            </h2>
+            <p className="text-xs font-semibold text-[#6D5959]">
+              <span className="text-[#B56576] font-extrabold">{statusCounts.completed}</span> de{' '}
+              <span className="font-extrabold text-[#231F20]">{statusCounts.total}</span> atendimentos concluídos
+              {!isReception && <> • {formatCurrency(currentTotal)}</>}
             </p>
-            <p className="text-lg font-extrabold text-[#231F20] mt-1">
-              {formatCurrency(totalWeekStudioReceivable)}
-            </p>
-            <p className="text-[11px] text-[#8A716A] mt-0.5">50% dos concluídos</p>
-          </div>
-
-          <div className="bg-emerald-50/70 p-4 rounded-3xl border border-emerald-200">
-            <p className="text-[11px] font-bold text-emerald-800 uppercase">Já Pago (Semana)</p>
-            <p className="text-lg font-extrabold text-emerald-700 mt-1">
-              {formatCurrency(totalWeekPaid)}
-            </p>
-            <p className="text-[11px] text-emerald-700/80 mt-0.5">Confirmado no caixa</p>
-          </div>
-
-          <div className="bg-[#FFF6F7] p-4 rounded-3xl border border-[#F3BFC6]">
-            <p className="text-[11px] font-bold text-[#231F20] uppercase">Falta Receber</p>
-            <p className="text-lg font-extrabold text-[#231F20] mt-1">
-              {formatCurrency(totalWeekPending)}
-            </p>
-            <p className="text-[11px] text-[#8A716A] mt-0.5">Acerto de domingo</p>
-          </div>
-
-          <div className="bg-[#231F20] text-white p-4 rounded-3xl">
-            <p className="text-[11px] font-bold text-[#FADADD] uppercase">Saldo Caixa Líquido</p>
-            <p className="text-lg font-extrabold mt-1">{formatCurrency(netStudioBalance)}</p>
-            <p className="text-[11px] opacity-80 mt-0.5">Repasses - Despesas</p>
           </div>
         </div>
-      )}
+        <a
+          href={`https://wa.me/?text=${buildWhatsappSummary()}`}
+          target="_blank"
+          rel="noreferrer"
+          className="px-3 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0"
+        >
+          <Send className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">WhatsApp</span>
+        </a>
+      </div>
 
-      <div className="space-y-3">
-        {filteredWeeklySummary.map((item) => {
-          const isPaid = item.studioShare > 0 && item.remainingToPay <= 0;
+      {/* Expectativa de Atendimento (Previstos vs. Concluídos) */}
+      <div className="bg-[#231F20] text-white rounded-3xl p-4 shadow-lg space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FADADD]/90">
+              Expectativa de Atendimentos
+            </div>
+            <div className="text-xl font-extrabold mt-0.5">
+              {statusCounts.completed} <span className="text-sm font-semibold text-white/70">/ {statusCounts.total} previstos</span>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-2xl font-extrabold text-emerald-400">{completionPct}%</div>
+            <div className="text-[10px] font-bold text-white/70">concluídos</div>
+          </div>
+        </div>
+        <div className="h-3 rounded-full bg-white/15 overflow-hidden">
+          <div
+            className="h-full bg-emerald-400 rounded-full transition-all"
+            style={{ width: `${completionPct}%` }}
+          />
+        </div>
+      </div>
 
-          return (
-            <div
-              key={item.professional.id}
-              className="bg-white p-4 sm:p-5 rounded-3xl border border-[#E8D8D5] space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`w-9 h-9 rounded-2xl flex items-center justify-center text-xs font-extrabold ${item.professional.avatarBg}`}
-                  >
-                    {item.professional.shortName.slice(0, 2).toUpperCase()}
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#231F20]">
-                      {item.professional.name}
-                    </h3>
-                    <p className="text-xs text-[#8A716A]">
-                      {item.filteredItems.length} atendimento(s) concluído(s)
-                      {selectedServiceFilter !== 'all' ? ` • ${selectedServiceFilter}` : ''}
-                    </p>
+      {/* Status da Agenda (Concluídos / Confirmados / Aguardando) */}
+      <div className="grid grid-cols-3 gap-2">
+        <div className="bg-sky-50 rounded-2xl border border-sky-200 p-3 text-center">
+          <div className="text-[10px] font-extrabold text-sky-700 uppercase">Concluídos</div>
+          <div className="text-2xl font-extrabold text-sky-900 mt-0.5">{statusCounts.completed}</div>
+        </div>
+        <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-3 text-center">
+          <div className="text-[10px] font-extrabold text-emerald-700 uppercase">Confirmados</div>
+          <div className="text-2xl font-extrabold text-emerald-900 mt-0.5">{statusCounts.confirmed}</div>
+        </div>
+        <div className="bg-amber-50 rounded-2xl border border-amber-200 p-3 text-center">
+          <div className="text-[10px] font-extrabold text-amber-700 uppercase">Aguardando</div>
+          <div className="text-2xl font-extrabold text-amber-900 mt-0.5">{statusCounts.pending}</div>
+        </div>
+      </div>
+
+      {/* Comparativo: Período Atual vs. Anterior */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 space-y-3">
+        <div className="text-xs font-extrabold text-[#231F20]">
+          {periodMode === 'weekly'
+            ? 'Semana Selecionada vs. Semana Anterior'
+            : periodMode === 'quarterly'
+            ? 'Trimestre Selecionado vs. Anterior'
+            : 'Mês Selecionado vs. Mês Anterior'}
+        </div>
+        <div className="space-y-2">
+          <div>
+            <div className="flex justify-between text-[11px] font-bold mb-1">
+              <span>Período Atual</span>
+              <span>
+                {periodCompletedAppts.length} atend.
+                {!isReception && ` • ${formatCurrency(currentTotal)}`}
+              </span>
+            </div>
+            <div className="h-3 rounded-full bg-[#FAF7F5] overflow-hidden">
+              <div
+                className="h-full bg-[#B56576] rounded-full transition-all"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    (isReception
+                      ? periodCompletedAppts.length / Math.max(periodCompletedAppts.length, prevCompletedAppts.length, 1)
+                      : currentTotal / maxCompare) * 100
+                  )}%`
+                }}
+              />
+            </div>
+          </div>
+          <div>
+            <div className="flex justify-between text-[11px] font-bold mb-1 text-[#6D5959]">
+              <span>Período Anterior</span>
+              <span>
+                {prevCompletedAppts.length} atend.
+                {!isReception && ` • ${formatCurrency(prevTotal)}`}
+              </span>
+            </div>
+            <div className="h-3 rounded-full bg-[#FAF7F5] overflow-hidden">
+              <div
+                className="h-full bg-slate-300 rounded-full transition-all"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    (isReception
+                      ? prevCompletedAppts.length / Math.max(periodCompletedAppts.length, prevCompletedAppts.length, 1)
+                      : prevTotal / maxCompare) * 100
+                  )}%`
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Atendimentos por Profissional (Visão Master e Recepção) */}
+      {!isProf && (
+        <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm space-y-3">
+          <div className="text-xs font-extrabold text-[#231F20]">
+            Atendimentos por Profissional ({periodMode === 'weekly' ? 'Semana' : periodMode === 'quarterly' ? 'Trimestre' : 'Mês'})
+          </div>
+          <div className="space-y-2">
+            {profStats.map((s) => (
+              <div
+                key={s.prof.id}
+                className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <StaffAvatar person={s.prof} size="sm" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#231F20] truncate">{s.prof.name}</div>
+                    <div className="text-[10px] font-semibold text-[#6D5959]">
+                      {s.completed} concluído(s) de {s.planned} previsto(s)
+                    </div>
                   </div>
                 </div>
-
-                {isMaster && selectedServiceFilter === 'all' && item.studioShare > 0 && (
-                  <div>
-                    {isPaid ? (
-                      <span className="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Semana Quitada
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => onConfirmPayout(item)}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs"
-                      >
-                        Dar Baixa ({formatCurrency(item.remainingToPay)})
-                      </button>
-                    )}
+                {!isReception && (
+                  <div className="text-right shrink-0">
+                    <div className="text-xs font-extrabold text-emerald-700">{formatCurrency(s.totalVal)}</div>
                   </div>
                 )}
               </div>
-
-              <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-[#FFF6F7] border border-[#F3D8DC] text-center">
-                <div>
-                  <p className="text-[10px] font-bold uppercase text-[#8A716A]">Bruto Semana</p>
-                  <p className="text-sm font-extrabold text-[#231F20] mt-0.5">
-                    {formatCurrency(item.filteredGross)}
-                  </p>
-                </div>
-                <div className="border-x border-[#F3D8DC]">
-                  <p className="text-[10px] font-bold uppercase text-emerald-700">
-                    Profissional (50%)
-                  </p>
-                  <p className="text-sm font-extrabold text-emerald-700 mt-0.5">
-                    {formatCurrency(item.filteredProfShare)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase text-[#B56576]">
-                    Repasse Estúdio (50%)
-                  </p>
-                  <p className="text-sm font-extrabold text-[#231F20] mt-0.5">
-                    {formatCurrency(item.filteredStudioShare)}
-                  </p>
-                </div>
-              </div>
-
-              {item.filteredItems.length > 0 && (
-                <div className="divide-y divide-[#F3EAE8] text-xs">
-                  {item.filteredItems.map((srv) => (
-                    <div key={srv.id} className="py-2 flex items-center justify-between">
-                      <div>
-                        <span className="font-extrabold text-[#231F20]">{srv.clientName}</span>
-                        <span className="text-[#8A716A]">
-                          {' '}
-                          • {srv.serviceName} ({formatShortDateBR(srv.date)})
-                        </span>
-                      </div>
-                      <span className="font-bold text-[#6D5959]">{formatCurrency(srv.price)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {isMaster && (
-        <div className="bg-white p-5 rounded-3xl border border-[#E8D8D5] space-y-4">
-          <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">
-              Conciliação Financeira & Despesas do Estúdio
-            </h3>
-            <p className="text-xs text-[#8A716A]">
-              Lance pagamentos de energia (CPFL), insumos, aluguel e acompanhe o extrato do caixa
-            </p>
-          </div>
-
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const val = Number(expAmount);
-              if (!expDesc.trim() || val <= 0) return;
-              await onAddExpense({
-                category: expCategory,
-                description: `${expCategory}: ${expDesc.trim()}`,
-                amount: val,
-                date: toISODate(new Date())
-              });
-              setExpDesc('');
-              setExpAmount('');
-            }}
-            className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3.5 rounded-2xl bg-[#FFF6F7] border border-[#F3D8DC]"
-          >
-            <select
-              value={expCategory}
-              onChange={(e) => setExpCategory(e.target.value)}
-              className="px-3 py-2.5 rounded-xl border border-[#F3D8DC] text-xs bg-white font-bold"
-            >
-              {EXPENSE_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="text"
-              required
-              placeholder="Descrição (Ex: Conta CPFL, Gel UV...)"
-              value={expDesc}
-              onChange={(e) => setExpDesc(e.target.value)}
-              className="px-3 py-2.5 rounded-xl border border-[#F3D8DC] text-xs bg-white"
-            />
-
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              required
-              placeholder="Valor (R$)"
-              value={expAmount}
-              onChange={(e) => setExpAmount(e.target.value)}
-              className="px-3 py-2.5 rounded-xl border border-[#F3D8DC] text-xs bg-white font-bold"
-            />
-
-            <button
-              type="submit"
-              className="py-2.5 px-4 rounded-xl bg-[#231F20] hover:bg-[#3A3436] text-[#FADADD] text-xs font-extrabold"
-            >
-              - Lançar Saída
-            </button>
-          </form>
-
-          <div className="divide-y divide-[#F3EAE8]">
-            {transactions.length === 0 ? (
-              <p className="text-center text-xs text-[#8A716A] py-4">
-                Nenhuma movimentação registrada no caixa ainda.
-              </p>
-            ) : (
-              [...transactions]
-                .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-                .map((tx) => {
-                  const isEntry = tx.type === 'payout_in';
-                  return (
-                    <div
-                      key={tx.id}
-                      className="py-2.5 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        {isEntry ? (
-                          <ArrowUpCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                        ) : (
-                          <ArrowDownCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                        )}
-                        <div>
-                          <p className="font-bold text-[#231F20]">{tx.description}</p>
-                          <p className="text-[11px] text-[#8A716A]">{formatDateBR(tx.date)}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`font-extrabold ${
-                            isEntry ? 'text-emerald-700' : 'text-rose-600'
-                          }`}
-                        >
-                          {isEntry ? '+' : '-'} {formatCurrency(tx.amount)}
-                        </span>
-                        <button
-                          onClick={() => onDeleteTransaction(tx.id)}
-                          className="p-1 rounded-lg text-[#8A716A] hover:text-red-600"
-                          title="Remover lançamento"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-            )}
+            ))}
           </div>
         </div>
       )}
+
+      {/* Gráfico de Pizza (Donut) por tipo de serviço */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-extrabold text-[#231F20]">
+            Distribuição por Tipo de Serviço ({periodMode === 'weekly' ? 'Semana' : periodMode === 'quarterly' ? 'Trimestre' : 'Mês'})
+          </div>
+          <span className="text-[10px] font-bold text-[#B56576]">
+            {periodCompletedAppts.length} concluído(s)
+          </span>
+        </div>
+        {currentServiceStats.length === 0 ? (
+          <div className="text-center py-6 text-xs font-bold text-[#6D5959]">
+            Nenhum atendimento concluído neste período ainda.
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 36 36" className="w-36 h-36 -rotate-90">
+                {donutSegments.map((seg) => (
+                  <circle
+                    key={seg.name}
+                    cx="18"
+                    cy="18"
+                    r="14"
+                    fill="transparent"
+                    stroke={seg.color}
+                    strokeWidth="6"
+                    strokeDasharray={`${seg.pct} ${100 - seg.pct}`}
+                    strokeDashoffset={-seg.offset}
+                  />
+                ))}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span className="text-xl font-extrabold text-[#231F20] leading-none">
+                  {periodCompletedAppts.length}
+                </span>
+                <span className="text-[9px] font-bold text-[#6D5959] mt-0.5">
+                  atend.
+                </span>
+              </div>
+            </div>
+            <div className="flex-1 w-full space-y-2">
+              {donutSegments.map((seg) => {
+                const diff = seg.count - seg.prevCount;
+                return (
+                  <div key={seg.name} className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#231F20] truncate">{seg.name}</div>
+                        <div className="text-[10px] font-semibold text-[#6D5959]">
+                          {Math.round(seg.pct)}% do total • Anterior: {seg.prevCount}x
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-extrabold text-[#231F20]">
+                        {seg.count}x
+                        {diff !== 0 && (
+                          <span className={`ml-1 text-[10px] font-extrabold ${diff > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                            {diff > 0 ? `+${diff}` : diff}
+                          </span>
+                        )}
+                      </div>
+                      {!isReception && (
+                        <div className="text-[10px] font-bold text-emerald-700">
+                          {formatCurrency(seg.total)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-// ============================================================================
-// MODAL: NOVO AGENDAMENTO (TRAVA PROFISSIONAL + PÉ & MÃO + RECORRÊNCIA)
-// ============================================================================
-function NewAppointmentModal({
-  onClose,
-  services,
-  clients,
-  defaultDate,
-  prefill,
-  activeProfile,
-  onSave
-}) {
-  const isLoggedProf = activeProfile.role === 'professional';
-  const defaultProf = isLoggedProf
-    ? activeProfile.id
-    : prefill?.profId || PROFESSIONALS[0].id;
+// ==================== FINANCEIRO (CICLO SEMANAL + C6 YASMINE) ====================
+function FinanceiroView({ appointments, professionals, activeProfile }) {
+  const [weekOffset, setWeekOffset] = useState(0);
+  const isMaster = activeProfile.role === 'master';
+  const isYasmine = activeProfile.id === 'yasmine';
+  const isStandardProf = activeProfile.role === 'professional' && !isYasmine;
 
-  const [clientName, setClientName] = useState(prefill?.clientName || '');
-  const [clientPhone, setClientPhone] = useState(prefill?.clientPhone || '');
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  const getWeekBounds = (offset = 0) => {
+    const now = new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+    base.setDate(base.getDate() + offset * 7);
+    const day = base.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    const mon = new Date(base);
+    mon.setDate(base.getDate() + diffToMon);
+    const sun = new Date(mon);
+    sun.setDate(mon.getDate() + 6);
+    return { start: toISODate(mon), end: toISODate(sun) };
+  };
 
-  const [date, setDate] = useState(defaultDate);
-  const [time, setTime] = useState(prefill?.time || '09:00');
+  const currentWeek = useMemo(() => getWeekBounds(weekOffset), [weekOffset]);
+  const prevWeek = useMemo(() => getWeekBounds(weekOffset - 1), [weekOffset]);
 
-  const [prof1Id, setProf1Id] = useState(defaultProf);
-  const [service1Id, setService1Id] = useState(services[0]?.id || '');
-  const [price1, setPrice1] = useState(services[0]?.price || 0);
-
-  const [hasSecondService, setHasSecondService] = useState(false);
-  const [prof2Id, setProf2Id] = useState(
-    PROFESSIONALS.find((p) => p.id !== defaultProf)?.id || PROFESSIONALS[1].id
+  const weekCompleted = useMemo(
+    () =>
+      appointments.filter(
+        (a) => a.status === 'completed' && a.date >= currentWeek.start && a.date <= currentWeek.end
+      ),
+    [appointments, currentWeek]
   );
-  const [service2Id, setService2Id] = useState(services[6]?.id || services[0]?.id || '');
-  const [price2, setPrice2] = useState(services[6]?.price || 0);
 
-  const [recurrenceInterval, setRecurrenceInterval] = useState(0);
-  const [recurrenceCount, setRecurrenceCount] = useState(4);
+  const prevWeekCompleted = useMemo(
+    () =>
+      appointments.filter(
+        (a) => a.status === 'completed' && a.date >= prevWeek.start && a.date <= prevWeek.end
+      ),
+    [appointments, prevWeek]
+  );
 
-  const [sendWhatsAppNow, setSendWhatsAppNow] = useState(true);
+  // Equipe 50/50 (exclui Yasmine)
+  const standardProfs = useMemo(
+    () => professionals.filter((p) => p.id !== 'yasmine'),
+    [professionals]
+  );
 
-  useEffect(() => {
-    const s1 = services.find((s) => s.id === service1Id);
-    if (s1) setPrice1(s1.price);
-  }, [service1Id, services]);
+  const profSummaries = useMemo(() => {
+    return standardProfs.map((p) => {
+      const list = weekCompleted.filter((a) => a.professionalId === p.id);
+      const prevList = prevWeekCompleted.filter((a) => a.professionalId === p.id);
+      const gross = list.reduce((acc, a) => acc + Number(a.totalPrice ?? a.price ?? 0), 0);
+      const prevGross = prevList.reduce((acc, a) => acc + Number(a.totalPrice ?? a.price ?? 0), 0);
+      return {
+        prof: p,
+        count: list.length,
+        gross,
+        half: gross * 0.5,
+        prevGross,
+        prevHalf: prevGross * 0.5
+      };
+    });
+  }, [standardProfs, weekCompleted, prevWeekCompleted]);
 
-  useEffect(() => {
-    const s2 = services.find((s) => s.id === service2Id);
-    if (s2) setPrice2(s2.price);
-  }, [service2Id, services]);
+  // Evolução das últimas 4 semanas (gráfico de barras)
+  const last4Weeks = useMemo(() => {
+    const items = [];
+    for (let i = 3; i >= 0; i--) {
+      const bounds = getWeekBounds(weekOffset - i);
+      const list = appointments.filter((a) => {
+        if (a.status !== 'completed') return false;
+        if (a.date < bounds.start || a.date > bounds.end) return false;
+        if (isStandardProf) return a.professionalId === activeProfile.id;
+        if (isYasmine) return a.professionalId === 'yasmine';
+        return true;
+      });
+      const gross = list.reduce((acc, a) => acc + Number(a.totalPrice ?? a.price ?? 0), 0);
+      const value = isStandardProf ? gross * 0.5 : gross;
+      const startParts = bounds.start.split('-');
+      items.push({
+        label: i === 0 ? 'Atual' : `${startParts[2]}/${startParts[1]}`,
+        value,
+        gross,
+        count: list.length,
+        isCurrent: i === 0
+      });
+    }
+    return items;
+  }, [appointments, weekOffset, isStandardProf, isYasmine, activeProfile.id]);
 
-  const matchingClients = useMemo(() => {
-    const q = clientName.toLowerCase().trim();
-    if (!q) return [];
-    return clients.filter((c) => (c.name || '').toLowerCase().includes(q)).slice(0, 5);
-  }, [clientName, clients]);
+  const max4Weeks = Math.max(...last4Weeks.map((w) => w.value), 1);
+
+  // Cálculos C6 da Yasmine
+  const yasmineAppts = useMemo(
+    () => weekCompleted.filter((a) => a.professionalId === 'yasmine'),
+    [weekCompleted]
+  );
+
+  const yasmineC6 = useMemo(() => {
+    const buckets = {
+      credit: { count: 0, gross: 0, net: 0, fee: 0 },
+      debit: { count: 0, gross: 0, net: 0, fee: 0 },
+      pix: { count: 0, gross: 0, net: 0, fee: 0 }
+    };
+    yasmineAppts.forEach((a) => {
+      const method = a.paymentMethod || 'pix';
+      const gross = Number(a.totalPrice ?? a.price ?? 0);
+      const net = getC6NetAmount(gross, method);
+      const fee = gross - net;
+      const key = buckets[method] ? method : 'pix';
+      buckets[key].count += 1;
+      buckets[key].gross += gross;
+      buckets[key].net += net;
+      buckets[key].fee += fee;
+    });
+    const totalGross = buckets.credit.gross + buckets.debit.gross + buckets.pix.gross;
+    const totalNet = buckets.credit.net + buckets.debit.net + buckets.pix.net;
+    const totalFee = totalGross - totalNet;
+    return { buckets, totalGross, totalNet, totalFee };
+  }, [yasmineAppts]);
+
+  const mySummary = isStandardProf
+    ? profSummaries.find((s) => s.prof.id === activeProfile.id) || {
+        count: 0,
+        gross: 0,
+        half: 0,
+        prevGross: 0,
+        prevHalf: 0
+      }
+    : null;
+
+  const teamGross = profSummaries.reduce((acc, s) => acc + s.gross, 0);
+  const teamStudioShare = profSummaries.reduce((acc, s) => acc + s.half, 0);
+
+  const buildWhatsappClosing = () => {
+    let msg = `💰 *Fechamento Semanal — Inspire-se Nails Studio*\nPeríodo: ${formatDateBR(currentWeek.start)} a ${formatDateBR(currentWeek.end)}\n\n`;
+    profSummaries.forEach((s) => {
+      msg += `• *${s.prof.name}*: ${s.count} atend. | Bruto ${formatCurrency(s.gross)} | Repasse 50%: *${formatCurrency(s.half)}*\n`;
+    });
+    msg += `\nTotal Repasses Equipe: *${formatCurrency(teamStudioShare)}*`;
+    if (yasmineAppts.length > 0) {
+      msg += `\n\n💳 *Yasmine (Banco C6)*:\n• Bruto: ${formatCurrency(yasmineC6.totalGross)}\n• Taxas C6: -${formatCurrency(yasmineC6.totalFee)}\n• Líquido: *${formatCurrency(yasmineC6.totalNet)}*`;
+    }
+    return encodeURIComponent(msg);
+  };
+
+  const buildIndividualWhatsapp = (s) => {
+    const msg =
+      `✨ *Fechamento Semanal — ${s.prof.name}*\n` +
+      `Período: ${formatDateBR(currentWeek.start)} a ${formatDateBR(currentWeek.end)}\n\n` +
+      `• Atendimentos concluídos: *${s.count}*\n` +
+      `• Total Bruto: ${formatCurrency(s.gross)}\n` +
+      `• Repasse ao Estúdio (50%): *${formatCurrency(s.half)}*\n` +
+      `• Fica com você (50%): *${formatCurrency(s.half)}*`;
+    return encodeURIComponent(msg);
+  };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white px-5 py-4 border-b border-[#F3EAE8] flex items-center justify-between z-10">
-          <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">Novo Agendamento</h3>
-            <p className="text-xs text-[#8A716A]">Inspire-se • {activeProfile.shortName}</p>
+    <div className="space-y-4">
+      {/* Navegador de Semana */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-3.5 shadow-sm flex items-center justify-between gap-2">
+        <button
+          onClick={() => setWeekOffset((w) => w - 1)}
+          className="p-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5]"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <div className="text-center">
+          <div className="text-xs font-extrabold text-[#231F20]">
+            {weekOffset === 0 ? 'Semana Atual' : weekOffset === -1 ? 'Semana Passada' : weekOffset === 1 ? 'Próxima Semana' : 'Semana Selecionada'}
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
+          <div className="text-[11px] font-semibold text-[#B56576]">
+            {formatDateBR(currentWeek.start)} a {formatDateBR(currentWeek.end)}
+          </div>
+        </div>
+        <button
+          onClick={() => setWeekOffset((w) => w + 1)}
+          className="p-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5]"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Visão da Profissional Padrão (Daiane, Danielle, Gabriela) */}
+      {isStandardProf && mySummary && (
+        <div className="bg-[#231F20] text-white rounded-3xl border border-[#231F20] p-5 shadow-lg space-y-4">
+          <div className="text-center">
+            <div className="text-xs font-bold text-[#FADADD]/90 uppercase tracking-wider">
+              Líquido que fica com você (50%)
+            </div>
+            <div className="text-3xl font-extrabold text-emerald-400 mt-1">
+              {formatCurrency(mySummary.half)}
+            </div>
+            <div className="text-xs font-semibold text-white/75 mt-1">
+              {mySummary.count} atendimento(s) • Total Bruto: {formatCurrency(mySummary.gross)}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="p-3 rounded-2xl bg-white/10 border border-white/15 text-center">
+              <div className="text-[10px] font-bold text-rose-300">Repasse ao Estúdio (50%)</div>
+              <div className="text-base font-extrabold text-rose-400 mt-0.5">
+                -{formatCurrency(mySummary.half)}
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-white/10 border border-white/15 text-center">
+              <div className="text-[10px] font-bold text-emerald-300">Fica com Você (50%)</div>
+              <div className="text-base font-extrabold text-emerald-400 mt-0.5">
+                {formatCurrency(mySummary.half)}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-bold text-white/75 pt-2 border-t border-white/15">
+            <span>Semana passada (seu líquido):</span>
+            <span className="text-[#FADADD]">{formatCurrency(mySummary.prevHalf)}</span>
+          </div>
+          <a
+            href={`https://wa.me/?text=${buildIndividualWhatsapp({ prof: activeProfile, ...mySummary })}`}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Enviar Meu Fechamento no WhatsApp
+          </a>
+        </div>
+      )}
+
+      {/* Visão Master: Equipe 50/50 */}
+      {isMaster && (
+        <div className="space-y-4">
+          {/* Card Principal em Destaque — Faturamento Atual da Semana */}
+          <div className="bg-[#231F20] text-white rounded-3xl border border-[#231F20] p-5 shadow-lg text-center space-y-3">
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#FADADD]/90">
+                Faturamento Atual da Semana
+              </div>
+              <div className="text-3xl font-extrabold text-emerald-400 mt-1">
+                {formatCurrency(teamGross + yasmineC6.totalGross)}
+              </div>
+              <div className="text-[11px] font-semibold text-white/75 mt-0.5">
+                {weekCompleted.length} atendimento(s) concluído(s) no estúdio
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/15">
+              <div className="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+                <div className="text-[10px] font-bold text-[#FADADD]/85">Repasses Equipe (50%)</div>
+                <div className="text-base font-extrabold text-emerald-400">
+                  {formatCurrency(teamStudioShare)}
+                </div>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white/10 border border-[#D4A373]/50">
+                <div className="text-[10px] font-bold text-[#FADADD]/85">Yasmine C6 (Líq.)</div>
+                <div className="text-base font-extrabold text-emerald-400">
+                  {formatCurrency(yasmineC6.totalNet)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#231F20]">Fechamento Equipe (50/50)</h3>
+              <p className="text-[11px] font-semibold text-[#6D5959]">
+                Bruto: {formatCurrency(teamGross)} • Repasse ao Estúdio:{' '}
+                <span className="text-emerald-700 font-extrabold">{formatCurrency(teamStudioShare)}</span>
+              </p>
+            </div>
+            <a
+              href={`https://wa.me/?text=${buildWhatsappClosing()}`}
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold flex items-center gap-1"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Fechamento
+            </a>
+          </div>
+          <div className="space-y-2">
+            {profSummaries.map((s) => (
+              <div key={s.prof.id} className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <StaffAvatar person={s.prof} size="sm" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#231F20] truncate">{s.prof.name}</div>
+                    <div className="text-[10px] font-semibold text-[#6D5959]">
+                      {s.count} atend. • Bruto: <span className="text-emerald-700">{formatCurrency(s.gross)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right">
+                    <div className="text-[9px] font-bold text-rose-600 uppercase">Repasse (50%)</div>
+                    <div className="text-sm font-extrabold text-rose-600">-{formatCurrency(s.half)}</div>
+                  </div>
+                  <a
+                    href={`https://wa.me/?text=${buildIndividualWhatsapp(s)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    title={`Enviar fechamento de ${s.prof.name}`}
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bloco Yasmine — Banco C6 (Master & Yasmine) */}
+      {(isMaster || isYasmine) && (
+        <div className="bg-white rounded-3xl border border-[#D4A373]/60 p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#231F20]">Faturamento Yasmine — Banco C6</h3>
+              <p className="text-[11px] font-semibold text-[#6D5959]">
+                {yasmineAppts.length} atendimento(s) na semana
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-[9px] font-bold text-emerald-700 uppercase">Líquido Semana</div>
+              <div className="text-lg font-extrabold text-emerald-700">{formatCurrency(yasmineC6.totalNet)}</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div className="p-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] text-center">
+              <div className="text-[10px] font-bold text-[#6D5959]">Total Bruto</div>
+              <div className="text-xs sm:text-sm font-extrabold text-[#231F20] mt-0.5">{formatCurrency(yasmineC6.totalGross)}</div>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+              <div className="text-[10px] font-bold text-rose-700">Taxas C6</div>
+              <div className="text-xs sm:text-sm font-extrabold text-rose-600 mt-0.5">-{formatCurrency(yasmineC6.totalFee)}</div>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+              <div className="text-[10px] font-bold text-emerald-700">Líquido Final</div>
+              <div className="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5">{formatCurrency(yasmineC6.totalNet)}</div>
+            </div>
+          </div>
+
+          {/* Tabela estética de recebimentos por forma de pagamento */}
+          <div className="overflow-x-auto rounded-2xl border border-[#E8D8D5]">
+            <table className="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr className="bg-[#FAF7F5] text-[#6D5959] border-b border-[#E8D8D5]">
+                  <th className="py-2 px-2.5 font-extrabold">Forma</th>
+                  <th className="py-2 px-2 text-center font-extrabold">Qtd.</th>
+                  <th className="py-2 px-2 text-right font-extrabold">Bruto</th>
+                  <th className="py-2 px-2 text-right font-extrabold">Taxa C6</th>
+                  <th className="py-2 px-2.5 text-right font-extrabold">Líquido</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E8D8D5]/70">
+                <tr>
+                  <td className="py-2 px-2.5 font-bold text-[#231F20]">Crédito (3,29%)</td>
+                  <td className="py-2 px-2 text-center font-semibold text-[#6D5959]">{yasmineC6.buckets.credit.count}x</td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#231F20]">{formatCurrency(yasmineC6.buckets.credit.gross)}</td>
+                  <td className="py-2 px-2 text-right font-bold text-rose-600">-{formatCurrency(yasmineC6.buckets.credit.fee)}</td>
+                  <td className="py-2 px-2.5 text-right font-extrabold text-emerald-700">{formatCurrency(yasmineC6.buckets.credit.net)}</td>
+                </tr>
+                <tr>
+                  <td className="py-2 px-2.5 font-bold text-[#231F20]">Débito (1,9%)</td>
+                  <td className="py-2 px-2 text-center font-semibold text-[#6D5959]">{yasmineC6.buckets.debit.count}x</td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#231F20]">{formatCurrency(yasmineC6.buckets.debit.gross)}</td>
+                  <td className="py-2 px-2 text-right font-bold text-rose-600">-{formatCurrency(yasmineC6.buckets.debit.fee)}</td>
+                  <td className="py-2 px-2.5 text-right font-extrabold text-emerald-700">{formatCurrency(yasmineC6.buckets.debit.net)}</td>
+                </tr>
+                <tr>
+                  <td className="py-2 px-2.5 font-bold text-[#231F20]">Pix / Din. (0%)</td>
+                  <td className="py-2 px-2 text-center font-semibold text-[#6D5959]">{yasmineC6.buckets.pix.count}x</td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#231F20]">{formatCurrency(yasmineC6.buckets.pix.gross)}</td>
+                  <td className="py-2 px-2 text-right font-semibold text-[#6D5959]">R$ 0,00</td>
+                  <td className="py-2 px-2.5 text-right font-extrabold text-emerald-700">{formatCurrency(yasmineC6.buckets.pix.net)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Bloco Yasmine — Banco C6 (Master & Yasmine) */}
+      {(isMaster || isYasmine) && (
+        <div className="bg-white rounded-3xl border border-[#D4A373]/60 p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-[#231F20]">Faturamento Yasmine — Banco C6</h3>
+              <p className="text-[11px] font-semibold text-[#6D5959]">
+                {yasmineAppts.length} atendimento(s) na semana
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-[9px] font-bold text-emerald-700 uppercase">Líquido Semana</div>
+              <div className="text-base font-extrabold text-emerald-700">{formatCurrency(yasmineC6.totalNet)}</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div className="p-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5]">
+              <div className="text-[10px] font-extrabold text-[#231F20]">Crédito (3,29%)</div>
+              <div className="text-[10px] text-[#6D5959]">{yasmineC6.buckets.credit.count}x • Bruto {formatCurrency(yasmineC6.buckets.credit.gross)}</div>
+              <div className="text-[10px] font-bold text-rose-600">Taxa: -{formatCurrency(yasmineC6.buckets.credit.fee)}</div>
+              <div className="text-xs font-extrabold text-emerald-700 mt-0.5">{formatCurrency(yasmineC6.buckets.credit.net)}</div>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5]">
+              <div className="text-[10px] font-extrabold text-[#231F20]">Débito (1,9%)</div>
+              <div className="text-[10px] text-[#6D5959]">{yasmineC6.buckets.debit.count}x • Bruto {formatCurrency(yasmineC6.buckets.debit.gross)}</div>
+              <div className="text-[10px] font-bold text-rose-600">Taxa: -{formatCurrency(yasmineC6.buckets.debit.fee)}</div>
+              <div className="text-xs font-extrabold text-emerald-700 mt-0.5">{formatCurrency(yasmineC6.buckets.debit.net)}</div>
+            </div>
+            <div className="p-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5]">
+              <div className="text-[10px] font-extrabold text-[#231F20]">Pix / Din. (0%)</div>
+              <div className="text-[10px] text-[#6D5959]">{yasmineC6.buckets.pix.count}x • Bruto {formatCurrency(yasmineC6.buckets.pix.gross)}</div>
+              <div className="text-[10px] font-bold text-[#6D5959]">Taxa: R$ 0,00</div>
+              <div className="text-xs font-extrabold text-emerald-700 mt-0.5">{formatCurrency(yasmineC6.buckets.pix.net)}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Gráfico de Evolução das Últimas 4 Semanas */}
+      <div className="bg-white rounded-3xl border border-[#E8D8D5] p-4 shadow-sm space-y-3">
+        <div className="text-xs font-extrabold text-[#231F20]">
+          {isStandardProf
+            ? 'Evolução do Seu Líquido (Últimas 4 Semanas)'
+            : 'Evolução Semanal (Últimas 4 Semanas)'}
+        </div>
+        <div className="grid grid-cols-4 gap-2 items-end h-28 pt-2">
+          {last4Weeks.map((w, idx) => (
+            <div key={idx} className="flex flex-col items-center gap-1 h-full justify-end">
+              <div className="text-[9px] font-extrabold text-[#6D5959] truncate max-w-full">
+                {formatCurrency(w.value).replace(',00', '')}
+              </div>
+              <div className="w-full max-w-[44px] bg-[#FAF7F5] rounded-xl h-full flex items-end overflow-hidden border border-[#E8D8D5]/70">
+                <div
+                  className={`w-full rounded-t-xl transition-all ${w.isCurrent ? 'bg-[#B56576]' : 'bg-[#231F20]/70'}`}
+                  style={{ height: `${Math.max(8, (w.value / max4Weeks) * 100)}%` }}
+                />
+              </div>
+              <div className="text-[10px] font-bold text-[#231F20]">{w.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== MODAL: MEU PERFIL ====================
+function UserProfileModal({ profile, logoUrl, isMaster, onClose, onSaveProfile, onSaveLogo }) {
+  const [name, setName] = useState(profile.name || '');
+  const [password, setPassword] = useState(profile.password || '');
+  const [photoUrl, setPhotoUrl] = useState(profile.photoUrl || '');
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-white rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-extrabold text-[#231F20]">Meu Perfil</h3>
+          <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]"><X className="w-4 h-4" /></button>
+        </div>
+
+        <div className="flex flex-col items-center gap-2">
+          <StaffAvatar person={{ ...profile, photoUrl }} size="lg" />
+          <label className="px-3 py-1.5 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-extrabold cursor-pointer flex items-center gap-1">
+            <Camera className="w-3.5 h-3.5" />
+            Trocar Foto
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const compressed = await compressImage(file);
+                setPhotoUrl(compressed);
+              }}
+            />
+          </label>
+        </div>
+
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Seu nome"
+          className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+        />
+        <input
+          type="text"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Senha de acesso"
+          className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+        />
+
+        {isMaster && (
+          <label className="block text-center px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-extrabold cursor-pointer">
+            {logoUrl ? 'Atualizar Logo do Estúdio' : 'Enviar Logo do Estúdio'}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const compressed = await compressImage(file, 320, 0.8);
+                onSaveLogo(compressed);
+              }}
+            />
+          </label>
+        )}
+
+        <button
+          onClick={() => onSaveProfile({ name, password, photoUrl })}
+          className="w-full py-2.5 rounded-2xl bg-[#231F20] text-[#FADADD] text-xs font-extrabold"
+        >
+          Salvar Perfil
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ==================== MODAL: LOGINS EQUIPE (MASTER) ====================
+function StaffAccessModal({ staffList, onClose, onSaveMember }) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl max-h-[85vh] overflow-y-auto p-5 space-y-3 shadow-2xl">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-extrabold text-[#231F20]">Logins da Equipe</h3>
+          <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]"><X className="w-4 h-4" /></button>
+        </div>
+        {staffList.map((m) => (
+          <div key={m.id} className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] flex items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-extrabold text-[#231F20]">{m.name}</div>
+              <div className="text-[10px] text-[#6D5959]">{m.email} • Senha: {m.password}</div>
+            </div>
+            <button
+              onClick={() => {
+                const newPwd = window.prompt(`Nova senha para ${m.name}:`, m.password);
+                if (newPwd) onSaveMember({ ...m, password: newPwd });
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[10px] font-extrabold"
+            >
+              Alterar Senha
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ==================== MODAL: PRODUTOS & SERVIÇOS (MASTER) ====================
+function ServicesManagerModal({ servicesList, onClose, onSaveService, onDeleteService }) {
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [yasminePrice, setYasminePrice] = useState('');
+  const [duration, setDuration] = useState('60');
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="p-5 pb-3 border-b border-[#E8D8D5] flex items-center justify-between shrink-0">
+          <h3 className="text-base font-extrabold text-[#231F20]">Produtos & Serviços</h3>
+          <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]"><X className="w-4 h-4" /></button>
+        </div>
+        <div className="p-4 overflow-y-auto flex-1 space-y-3">
+          {servicesList.map((s) => (
+            <div key={s.id} className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-[#231F20] truncate">{s.name}</div>
+                <div className="text-[10px] font-semibold text-[#6D5959]">
+                  {s.duration} min • Padrão: {formatCurrency(s.price)}
+                  {s.yasminePrice ? ` • Yasmine: ${formatCurrency(s.yasminePrice)}` : ''}
+                </div>
+              </div>
+              <button
+                onClick={() => onDeleteService(s.id)}
+                className="p-1.5 rounded-xl bg-rose-50 text-rose-600"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              onSaveService({
+                name: name.trim(),
+                category: 'Esmalteria',
+                price: Number(price || 0),
+                yasminePrice: yasminePrice ? Number(yasminePrice) : 0,
+                duration: Number(duration || 60)
+              });
+              setName('');
+              setPrice('');
+              setYasminePrice('');
+              setDuration('60');
+            }}
+            className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2"
+          >
+            <div className="text-xs font-extrabold text-[#231F20]">+ Adicionar Serviço</div>
+            <input
+              type="text"
+              required
+              placeholder="Nome do serviço"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="number"
+                step="0.01"
+                required
+                placeholder="Valor R$"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                className="px-2.5 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+              />
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Yasmine R$"
+                value={yasminePrice}
+                onChange={(e) => setYasminePrice(e.target.value)}
+                className="px-2.5 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+              />
+              <input
+                type="number"
+                placeholder="Min"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                className="px-2.5 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2 rounded-xl bg-[#231F20] text-[#FADADD] text-xs font-extrabold"
+            >
+              Salvar Serviço
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== MODAL: NOVO AGENDAMENTO ====================
+function NewAppointmentModal({
+  selectedDate,
+  professionals,
+  servicesList,
+  clients,
+  activeProfile,
+  onClose,
+  onSave
+}) {
+  const isStandardProf =
+    activeProfile.role === 'professional' && activeProfile.id !== 'yasmine';
+  const defaultProfId =
+    activeProfile.role === 'professional'
+      ? activeProfile.id
+      : professionals[0]?.id || 'daiane';
+
+  const [date, setDate] = useState(selectedDate);
+  const [startTime, setStartTime] = useState('09:00');
+  const [profId, setProfId] = useState(defaultProfId);
+  const [serviceId, setServiceId] = useState(servicesList[0]?.id || '');
+  const [price, setPrice] = useState(() =>
+    getServicePriceForProf(servicesList[0], defaultProfId)
+  );
+  const [extraPrice, setExtraPrice] = useState('');
+  const [extraDescription, setExtraDescription] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
+  const [notes, setNotes] = useState('');
+
+  // Atendimento Duplo / Simultâneo
+  const [isDouble, setIsDouble] = useState(false);
+  const [prof2Id, setProf2Id] = useState(
+    () => professionals.find((p) => p.id !== defaultProfId)?.id || professionals[0]?.id || ''
+  );
+  const [service2Id, setService2Id] = useState(
+    servicesList[1]?.id || servicesList[0]?.id || ''
+  );
+  const [price2, setPrice2] = useState(() =>
+    getServicePriceForProf(
+      servicesList[1] || servicesList[0],
+      professionals.find((p) => p.id !== defaultProfId)?.id || ''
+    )
+  );
+
+  const selectedService = servicesList.find((s) => s.id === serviceId) || servicesList[0];
+  const selectedService2 = servicesList.find((s) => s.id === service2Id) || servicesList[0];
+
+  useEffect(() => {
+    setPrice(getServicePriceForProf(selectedService, profId));
+  }, [serviceId, profId]);
+
+  useEffect(() => {
+    setPrice2(getServicePriceForProf(selectedService2, prof2Id));
+  }, [service2Id, prof2Id]);
+
+  const handleSelectClient = (val) => {
+    setClientName(val);
+    const match = clients.find(
+      (c) => (c.name || '').toLowerCase() === val.trim().toLowerCase()
+    );
+    if (match && match.phone) setClientPhone(match.phone);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!clientName.trim() || !selectedService) return;
+
+    const profObj = professionals.find((p) => p.id === profId);
+    const dur = Number(selectedService.duration || 60);
+    const endTime = minutesToTime(timeToMinutes(startTime) + dur);
+
+    const appt1 = {
+      date,
+      startTime,
+      endTime,
+      duration: dur,
+      professionalId: profId,
+      professionalName: profObj?.name || '',
+      serviceId: selectedService.id,
+      serviceName: selectedService.name,
+      price: Number(price || 0),
+      extraPrice: Number(extraPrice || 0),
+      extraDescription: extraDescription.trim(),
+      totalPrice: Number(price || 0) + Number(extraPrice || 0),
+      clientName: clientName.trim(),
+      clientPhone: clientPhone.trim(),
+      notes: notes.trim(),
+      status: 'pending',
+      reminderSent: false,
+      createdAt: new Date().toISOString()
+    };
+
+    if (!isDouble) {
+      onSave(appt1);
+      return;
+    }
+
+    const prof2Obj = professionals.find((p) => p.id === prof2Id);
+    const dur2 = Number(selectedService2?.duration || 60);
+    const endTime2 = minutesToTime(timeToMinutes(startTime) + dur2);
+
+    const appt2 = {
+      date,
+      startTime,
+      endTime: endTime2,
+      duration: dur2,
+      professionalId: prof2Id,
+      professionalName: prof2Obj?.name || '',
+      serviceId: selectedService2?.id || '',
+      serviceName: selectedService2?.name || '',
+      price: Number(price2 || 0),
+      extraPrice: 0,
+      extraDescription: '',
+      totalPrice: Number(price2 || 0),
+      clientName: clientName.trim(),
+      clientPhone: clientPhone.trim(),
+      notes: notes.trim(),
+      status: 'pending',
+      reminderSent: true, // Evita enviar dois lembretes iguais para a mesma cliente
+      isDoublePair: true,
+      createdAt: new Date().toISOString()
+    };
+
+    onSave([appt1, appt2]);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="p-5 pb-3 border-b border-[#E8D8D5] flex items-center justify-between shrink-0">
+          <h3 className="text-base font-extrabold text-[#231F20]">Novo Agendamento</h3>
+          <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const s1 = services.find((s) => s.id === service1Id);
-            const s2 = services.find((s) => s.id === service2Id);
-            if (!clientName.trim() || !s1) return;
-            onSave({
-              clientName: clientName.trim(),
-              clientPhone: clientPhone.trim(),
-              date,
-              time,
-              prof1Id,
-              service1: s1,
-              price1,
-              hasSecondService,
-              prof2Id,
-              service2: s2,
-              price2,
-              recurrenceInterval,
-              recurrenceCount,
-              sendWhatsAppNow
-            });
-          }}
-          className="p-5 space-y-4"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 relative">
-            <div className="relative">
-              <label className="block text-xs font-bold text-[#231F20] mb-1">
-                Nome da Cliente *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Digite o nome (Ex: Delis)"
-                value={clientName}
-                onFocus={() => setShowSuggestions(true)}
-                onChange={(e) => {
-                  setClientName(e.target.value);
-                  setShowSuggestions(true);
-                }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-sm focus:ring-2 focus:ring-[#FADADD] focus:outline-none"
-              />
-              {showSuggestions && matchingClients.length > 0 && (
-                <div className="absolute left-0 right-0 mt-1 bg-white rounded-2xl shadow-xl border border-[#E8D8D5] z-30 overflow-hidden">
-                  {matchingClients.map((c) => (
-                    <button
-                      type="button"
-                      key={c.id}
-                      onClick={() => {
-                        setClientName(c.name);
-                        setClientPhone(c.phone || '');
-                        setShowSuggestions(false);
-                      }}
-                      className="w-full px-3 py-2 text-left hover:bg-[#FFF6F7] border-b border-[#F3EAE8] last:border-b-0 flex items-center justify-between text-xs"
-                    >
-                      <span className="font-bold text-[#231F20]">{c.name}</span>
-                      <span className="text-[#8A716A]">{c.phone}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
+        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto flex-1 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">WhatsApp *</label>
-              <input
-                type="tel"
-                required
-                placeholder="17 99999-9999"
-                value={clientPhone}
-                onChange={(e) => setClientPhone(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">Data</label>
+              <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">Data</label>
               <input
                 type="date"
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-sm"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#231F20] mb-1">Horário</label>
+              <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">Horário</label>
               <select
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-sm bg-white"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
               >
-                {TIME_OPTIONS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>{slot}</option>
                 ))}
               </select>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-extrabold uppercase text-[#6D5959]">
-                1º Serviço & Profissional
-              </p>
-              {isLoggedProf && (
-                <span className="text-[10px] font-bold text-[#231F20] bg-[#FADADD] px-2 py-0.5 rounded-full">
-                  Vinculado à sua agenda
-                </span>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {isLoggedProf ? (
-                <div className="px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-[#F3EAE8]/60 font-extrabold text-[#231F20] flex items-center gap-1.5">
-                  <Lock className="w-3 h-3 text-[#8A716A]" />
-                  {activeProfile.shortName}
-                </div>
-              ) : (
-                <select
-                  value={prof1Id}
-                  onChange={(e) => setProf1Id(e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-white font-bold"
-                >
-                  {PROFESSIONALS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.shortName}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <select
-                value={service1Id}
-                onChange={(e) => setService1Id(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-white"
-              >
-                {services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({formatCurrency(s.price)})
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">
+              Cliente
+            </label>
             <input
-              type="number"
-              step="0.01"
-              value={price1}
-              onChange={(e) => setPrice1(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-white font-bold"
+              type="text"
+              list="clients-datalist"
+              required
+              placeholder="Nome da cliente"
+              value={clientName}
+              onChange={(e) => handleSelectClient(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+            />
+            <datalist id="clients-datalist">
+              {clients.map((c) => (
+                <option key={c.id} value={c.name} />
+              ))}
+            </datalist>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">
+              WhatsApp (opcional)
+            </label>
+            <input
+              type="tel"
+              placeholder="Ex: 17999999999"
+              value={clientPhone}
+              onChange={(e) => setClientPhone(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
             />
           </div>
 
-          {!hasSecondService ? (
-            <button
-              type="button"
-              onClick={() => setHasSecondService(true)}
-              className="w-full py-2.5 rounded-2xl border-2 border-dashed border-[#D88C9A] text-[#231F20] hover:bg-[#FFF6F7] text-xs font-extrabold flex items-center justify-center gap-1.5"
+          <div>
+            <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">
+              Profissional Principal {isStandardProf && '(bloqueado no seu perfil)'}
+            </label>
+            <select
+              value={profId}
+              disabled={isStandardProf}
+              onChange={(e) => setProfId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold disabled:opacity-70"
             >
-              <Layers className="w-4 h-4 text-[#B56576]" />+ Combinar Pé e Mão Simultâneo com Colega
-            </button>
-          ) : (
-            <div className="p-3.5 rounded-2xl bg-[#FFF6F7] border border-[#F3BFC6] space-y-2.5">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-extrabold uppercase text-[#B56576]">
-                  2º Serviço Simultâneo (Mesmo Horário)
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setHasSecondService(false)}
-                  className="text-[11px] font-bold text-red-600 underline"
-                >
-                  Remover
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={prof2Id}
-                  onChange={(e) => setProf2Id(e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-[#F3BFC6] text-xs bg-white font-bold"
-                >
-                  {PROFESSIONALS.filter((p) => p.id !== prof1Id).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.shortName}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={service2Id}
-                  onChange={(e) => setService2Id(e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-[#F3BFC6] text-xs bg-white"
-                >
-                  {services.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({formatCurrency(s.price)})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {professionals.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div className="col-span-2">
+              <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">Serviço</label>
+              <select
+                value={serviceId}
+                onChange={(e) => setServiceId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+              >
+                {servicesList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.duration}min • {formatCurrency(getServicePriceForProf(s, profId))})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">Valor R$</label>
               <input
                 type="number"
                 step="0.01"
-                value={price2}
-                onChange={(e) => setPrice2(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#F3BFC6] text-xs bg-white font-bold"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                className="w-full px-2.5 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
               />
             </div>
-          )}
+          </div>
 
-          <div className="p-3.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2.5">
-            <span className="text-xs font-extrabold text-[#231F20] flex items-center gap-1.5">
-              <Repeat className="w-3.5 h-3.5 text-[#B56576]" />
-              Cliente Recorrente (Repetir nas próximas semanas)
-            </span>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select
-                value={recurrenceInterval}
-                onChange={(e) => setRecurrenceInterval(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-white font-bold text-[#231F20]"
-              >
-                <option value={0}>Agendamento Único (Sem repetição)</option>
-                <option value={7}>Toda Semana (A cada 7 dias)</option>
-                <option value={14}>Quinzenal (A cada 14 dias)</option>
-                <option value={21}>A cada 3 semanas (21 dias)</option>
-                <option value={28}>Mensal (A cada 28 dias)</option>
-              </select>
-
-              {recurrenceInterval > 0 && (
-                <select
-                  value={recurrenceCount}
-                  onChange={(e) => setRecurrenceCount(Number(e.target.value))}
-                  className="px-3 py-2 rounded-xl border border-[#F3BFC6] text-xs bg-[#FFF6F7] font-extrabold text-[#231F20]"
-                >
-                  <option value={2}>2 sessões (Hoje + 1)</option>
-                  <option value={3}>3 sessões (Hoje + 2)</option>
-                  <option value={4}>4 sessões (1 mês)</option>
-                  <option value={6}>6 sessões</option>
-                  <option value={8}>8 sessões (2 meses)</option>
-                </select>
-              )}
+          {/* Valor Adicional / Acréscimo (opcional) */}
+          <div className="p-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-extrabold text-[#6D5959] uppercase">
+                Acréscimo / Adicional (opcional)
+              </span>
+              <span className="text-[11px] font-extrabold text-emerald-700">
+                Total: {formatCurrency(Number(price || 0) + Number(extraPrice || 0))}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="number"
+                step="0.01"
+                placeholder="R$ 0,00"
+                value={extraPrice}
+                onChange={(e) => setExtraPrice(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+              />
+              <input
+                type="text"
+                placeholder="Descrição (ex: Arte, Francesinha)"
+                value={extraDescription}
+                onChange={(e) => setExtraDescription(e.target.value)}
+                className="col-span-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+              />
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+          {/* Toggle Atendimento Duplo */}
+          <label className="flex items-center gap-2 p-2.5 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] cursor-pointer">
             <input
               type="checkbox"
-              checked={sendWhatsAppNow}
-              onChange={(e) => setSendWhatsAppNow(e.target.checked)}
-              className="w-4 h-4 accent-emerald-600"
+              checked={isDouble}
+              onChange={(e) => setIsDouble(e.target.checked)}
+              className="rounded accent-[#B56576]"
             />
-            <span className="text-xs font-bold text-emerald-900">
-              Abrir WhatsApp para enviar confirmação agora
+            <Layers className="w-4 h-4 text-[#B56576]" />
+            <span className="text-xs font-extrabold text-[#231F20]">
+              Atendimento Duplo (Simultâneo)
             </span>
           </label>
 
-          <button
-            type="submit"
-            className="w-full py-3.5 rounded-2xl bg-[#231F20] text-[#FADADD] font-extrabold text-sm shadow-md"
-          >
-            Confirmar Agendamento
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// MODAL: NOVO BLOQUEIO DE HORÁRIO / FOLGA
-// ============================================================================
-function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
-  const isLoggedProf = activeProfile.role === 'professional';
-  const [profId, setProfId] = useState(
-    isLoggedProf ? activeProfile.id : PROFESSIONALS[0].id
-  );
-  const [date, setDate] = useState(defaultDate);
-  const [fullDay, setFullDay] = useState(false);
-  const [startTime, setStartTime] = useState('12:00');
-  const [endTime, setEndTime] = useState('13:30');
-  const [reason, setReason] = useState('Horário Bloqueado');
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-[#F3EAE8] pb-3">
-          <h3 className="font-extrabold text-base text-[#231F20]">Bloquear Agenda</h3>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSave({
-              professionalId: profId,
-              date,
-              fullDay,
-              startTime,
-              endTime,
-              reason: reason.trim() || 'Bloqueio'
-            });
-          }}
-          className="space-y-3"
-        >
-          <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">Profissional</label>
-            {isLoggedProf ? (
-              <div className="px-3 py-2.5 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-extrabold">
-                {activeProfile.shortName}
-              </div>
-            ) : (
-              <select
-                value={profId}
-                onChange={(e) => setProfId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-xs bg-white font-bold"
-              >
-                {PROFESSIONALS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.shortName}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">Data</label>
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-xs"
-            />
-          </div>
-
-          <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={fullDay}
-              onChange={(e) => setFullDay(e.target.checked)}
-              className="w-4 h-4 accent-[#231F20]"
-            />
-            <span className="text-xs font-bold text-[#231F20]">Bloquear o dia inteiro</span>
-          </label>
-
-          {!fullDay && (
-            <div className="grid grid-cols-2 gap-2">
+          {isDouble && (
+            <div className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#B56576]/40 space-y-2">
               <div>
-                <label className="block text-xs font-bold text-[#231F20] mb-1">Início</label>
+                <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">
+                  2ª Profissional
+                </label>
                 <select
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-white"
+                  value={prof2Id}
+                  onChange={(e) => setProf2Id(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
                 >
-                  {TIME_OPTIONS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
+                  {professionals.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[#231F20] mb-1">Término</label>
-                <select
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E8D8D5] text-xs bg-white"
-                >
-                  {TIME_OPTIONS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">2º Serviço</label>
+                  <select
+                    value={service2Id}
+                    onChange={(e) => setService2Id(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+                  >
+                    {servicesList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.duration}min • {formatCurrency(getServicePriceForProf(s, prof2Id))})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">Valor R$</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={price2}
+                    onChange={(e) => setPrice2(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+                  />
+                </div>
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">Motivo</label>
+            <label className="block text-[10px] font-extrabold text-[#6D5959] mb-1">Observações</label>
             <input
               type="text"
-              required
-              placeholder="Ex: Almoço, Médico, Folga..."
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-[#E8D8D5] text-xs"
+              placeholder="Algum detalhe adicional?"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-3 rounded-2xl bg-[#231F20] text-[#FADADD] font-extrabold text-xs"
+            className="w-full py-3 rounded-2xl bg-[#231F20] text-[#FADADD] text-xs font-extrabold shadow-md"
           >
-            Salvar Bloqueio
+            {isDouble ? 'Salvar Atendimento Duplo' : 'Salvar Agendamento'}
           </button>
         </form>
       </div>
@@ -3482,164 +2873,476 @@ function NewBlockModal({ onClose, defaultDate, activeProfile, onSave }) {
   );
 }
 
-// ============================================================================
-// MODAL: DETALHES DO AGENDAMENTO (WHATSAPP + CONFIRMAR + CONCLUIR 50/50)
-// ============================================================================
-function AppointmentDetailModal({ appt, onClose, onUpdateStatus, onDelete }) {
-  const prof = PROFESSIONALS.find((p) => p.id === appt.professionalId);
-  const waUrl = buildWhatsAppUrl(appt, prof?.shortName || '');
-
-  return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl"
-      >
-        <div className="flex items-start justify-between gap-2 border-b border-[#F3EAE8] pb-3">
-          <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FADADD] text-[#231F20]">
-              {prof?.shortName} • {formatDateBR(appt.date)} às {appt.time}
-            </span>
-            <h3 className="text-lg font-extrabold text-[#231F20] mt-1.5">{appt.clientName}</h3>
-            <p className="text-xs text-[#8A716A]">
-              {appt.serviceName} • <strong>{formatCurrency(appt.price)}</strong>
-            </p>
-            {appt.linkedGroupId && (
-              <p className="text-[11px] font-bold text-[#B56576] mt-1">
-                Atendimento simultâneo Pé + Mão com {appt.linkedWithName}
-              </p>
-            )}
-          </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          {appt.clientPhone && (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Enviar Confirmação no WhatsApp
-            </a>
-          )}
-
-          {appt.status === 'pending' && (
-            <button
-              onClick={() => onUpdateStatus('confirmed')}
-              className="w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-extrabold text-xs flex items-center justify-center gap-1.5"
-            >
-              <UserCheck className="w-4 h-4" />
-              Marcar como Confirmado (Link Cliente)
-            </button>
-          )}
-
-          {appt.status !== 'completed' && (
-            <button
-              onClick={() => onUpdateStatus('completed')}
-              className="w-full py-3 rounded-2xl bg-[#231F20] hover:bg-[#3A3436] text-[#FADADD] font-extrabold text-xs flex items-center justify-center gap-1.5"
-            >
-              <CheckCircle2 className="w-4 h-4 text-[#FADADD]" />
-              Concluir Atendimento & Lançar 50/50
-            </button>
-          )}
-
-          <button
-            onClick={onDelete}
-            className="w-full py-2.5 rounded-2xl text-red-600 hover:bg-red-50 font-bold text-xs flex items-center justify-center gap-1.5"
-          >
-            <Trash2 className="w-4 h-4" />
-            Cancelar / Excluir Horário
-          </button>
-        </div>
-      </div>
-    </div>
+// ==================== MODAL: BLOQUEAR HORÁRIO ====================
+function NewBlockModal({ selectedDate, professionals, activeProfile, onClose, onSave }) {
+  const isStandardProf =
+    activeProfile.role === 'professional' && activeProfile.id !== 'yasmine';
+  const [date, setDate] = useState(selectedDate);
+  const [profId, setProfId] = useState(
+    activeProfile.role === 'professional'
+      ? activeProfile.id
+      : professionals[0]?.id || 'daiane'
   );
-}
+  const [startTime, setStartTime] = useState('12:00');
+  const [endTime, setEndTime] = useState('13:00');
+  const [reason, setReason] = useState('Almoço');
 
-// ============================================================================
-// MODAL: IMPORTAÇÃO EM LOTE DO GENDO / CSV (SOMENTE THIAGO MASTER)
-// ============================================================================
-function BulkImportModal({ onClose, onImport }) {
-  const [rawText, setRawText] = useState('');
-
-  const parsedPreview = useMemo(() => {
-    return rawText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const parts = line.split(/[;,\t|-]/).map((p) => p.trim());
-        const name = parts[0] || '';
-        const phone = (parts[1] || '').replace(/\D/g, '');
-        return { name, phone };
-      })
-      .filter((item) => item.name.length >= 2);
-  }, [rawText]);
-
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setRawText(String(reader.result || ''));
-    reader.readAsText(file);
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave({
+      date,
+      professionalId: profId,
+      startTime,
+      endTime,
+      reason: reason.trim() || 'Horário bloqueado',
+      createdAt: new Date().toISOString()
+    });
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#F3EAE8] pb-3">
-          <div>
-            <h3 className="font-extrabold text-base text-[#231F20]">Importar Clientes do Gendo</h3>
-            <p className="text-xs text-[#8A716A]">Acesso exclusivo Gestor Master</p>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#FFF6F7] text-[#6D5959]">
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-white rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-extrabold text-[#231F20] flex items-center gap-1.5">
+            <Ban className="w-4 h-4 text-rose-600" />
+            Bloquear Horário
+          </h3>
+          <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="space-y-3">
-          <label className="block p-3 rounded-2xl bg-[#FFF6F7] border border-dashed border-[#D88C9A] text-center cursor-pointer">
-            <span className="text-xs font-extrabold text-[#231F20]">
-              Selecionar arquivo .CSV exportado do Gendo
-            </span>
-            <input type="file" accept=".csv,.txt" onChange={handleFileUpload} className="hidden" />
-          </label>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <input
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+          />
+          <select
+            value={profId}
+            disabled={isStandardProf}
+            onChange={(e) => setProfId(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold disabled:opacity-70"
+          >
+            {professionals.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10px] font-bold text-[#6D5959] mb-1">Início</label>
+              <select
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+              >
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>{slot}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-[#6D5959] mb-1">Fim</label>
+              <select
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+              >
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>{slot}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <input
+            type="text"
+            placeholder="Motivo (ex: Almoço, Médico)"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-[#FAF7F5] border border-[#E8D8D5] text-xs font-bold"
+          />
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-2xl bg-[#231F20] text-[#FADADD] text-xs font-extrabold"
+          >
+            Confirmar Bloqueio
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
 
+// ==================== MODAL: DETALHES DO AGENDAMENTO ====================
+function AppointmentDetailModal({
+  appt,
+  professionals,
+  activeProfile,
+  onClose,
+  onReschedule,
+  onUpdateStatus,
+  onUpdateExtra,
+  onDelete
+}) {
+  const canEdit =
+    activeProfile.role === 'master' ||
+    activeProfile.role === 'reception' ||
+    activeProfile.id === 'yasmine' ||
+    activeProfile.id === appt.professionalId;
+
+  const isYasmineAppt = appt.professionalId === 'yasmine';
+
+  const [resDate, setResDate] = useState(appt.date);
+  const [resTime, setResTime] = useState(appt.startTime);
+  const [resProfId, setResProfId] = useState(appt.professionalId);
+
+  const [extraPrice, setExtraPrice] = useState(String(appt.extraPrice || ''));
+  const [extraDesc, setExtraDesc] = useState(appt.extraDescription || '');
+  const [paymentMethod, setPaymentMethod] = useState(appt.paymentMethod || 'pix');
+
+  const basePrice = Number(appt.price || 0);
+  const totalWithExtra = basePrice + Number(extraPrice || 0);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="p-5 pb-3 border-b border-[#E8D8D5] flex items-center justify-between shrink-0">
           <div>
-            <label className="block text-xs font-bold text-[#231F20] mb-1">
-              Ou cole a lista (Nome ; Telefone por linha):
-            </label>
-            <textarea
-              rows={5}
-              placeholder={'Delis Silva; 17991234567\nAna Paula; 17998887766'}
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              className="w-full p-3 rounded-2xl border border-[#E8D8D5] text-xs font-mono"
-            />
+            <h3 className="text-base font-extrabold text-[#231F20]">{appt.clientName}</h3>
+            <p className="text-xs font-semibold text-[#6D5959]">
+              {appt.serviceName} • {appt.professionalName}
+            </p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto flex-1 space-y-4">
+          {!canEdit && (
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+              Modo somente visualização — este atendimento pertence a outra profissional.
+            </div>
+          )}
+
+          <div className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] flex items-center justify-between text-xs">
+            <div>
+              <div className="font-bold text-[#6D5959]">Data e Horário</div>
+              <div className="font-extrabold text-[#231F20]">
+                {formatDateBR(appt.date)} • {appt.startTime} às {appt.endTime}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="font-bold text-[#6D5959]">Valor Total</div>
+              <div className="text-sm font-extrabold text-emerald-700">
+                {formatCurrency(appt.totalPrice ?? appt.price)}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-[#8A716A]">
-              Identificados: <strong className="text-[#231F20]">{parsedPreview.length}</strong>{' '}
-              cadastros
-            </span>
-            <button
-              type="button"
-              disabled={parsedPreview.length === 0}
-              onClick={() => onImport(parsedPreview)}
-              className="px-4 py-2.5 rounded-xl bg-[#231F20] disabled:opacity-40 text-[#FADADD] font-extrabold"
-            >
-              Importar Agora
+          {canEdit && (
+            <>
+              {/* Alterar Data / Horário */}
+              <div className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2">
+                <div className="text-[11px] font-extrabold text-[#231F20] flex items-center gap-1">
+                  <Repeat className="w-3.5 h-3.5 text-[#B56576]" />
+                  Alterar Data / Horário
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="date"
+                    value={resDate}
+                    onChange={(e) => setResDate(e.target.value)}
+                    className="px-2 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[11px] font-bold"
+                  />
+                  <select
+                    value={resTime}
+                    onChange={(e) => setResTime(e.target.value)}
+                    className="px-2 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[11px] font-bold"
+                  >
+                    {TIME_SLOTS.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={resProfId}
+                    onChange={(e) => setResProfId(e.target.value)}
+                    className="px-2 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[11px] font-bold"
+                  >
+                    {professionals.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const dur = Number(appt.duration || 60);
+                    const endTime = minutesToTime(timeToMinutes(resTime) + dur);
+                    const profObj = professionals.find((p) => p.id === resProfId);
+                    onReschedule({
+                      date: resDate,
+                      startTime: resTime,
+                      endTime,
+                      professionalId: resProfId,
+                      professionalName: profObj?.name || appt.professionalName
+                    });
+                  }}
+                  className="w-full py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[11px] font-extrabold text-[#231F20]"
+                >
+                  Salvar Nova Data / Horário
+                </button>
+              </div>
+
+              {/* Valor Adicional / Acréscimo */}
+              <div className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2">
+                <div className="text-[11px] font-extrabold text-[#231F20] flex items-center gap-1">
+                  <PlusCircle className="w-3.5 h-3.5 text-[#B56576]" />
+                  Valor Adicional / Acréscimo
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="R$ 0,00"
+                    value={extraPrice}
+                    onChange={(e) => setExtraPrice(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Descrição (ex: Arte)"
+                    value={extraDesc}
+                    onChange={(e) => setExtraDesc(e.target.value)}
+                    className="col-span-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-xs font-bold"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateExtra({
+                      extraPrice: Number(extraPrice || 0),
+                      extraDescription: extraDesc.trim(),
+                      totalPrice: totalWithExtra
+                    })
+                  }
+                  className="w-full py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[11px] font-extrabold text-[#231F20]"
+                >
+                  Salvar Acréscimo (Novo total: {formatCurrency(totalWithExtra)})
+                </button>
+              </div>
+
+              {/* Forma de pagamento C6 (quando for atendimento da Yasmine) */}
+              {isYasmineAppt && (
+                <div className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#D4A373]/60 space-y-2">
+                  <div className="text-[11px] font-extrabold text-[#231F20]">
+                    Forma de Pagamento (Maquininha C6)
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { id: 'pix', label: 'Pix/Din. (0%)' },
+                      { id: 'debit', label: 'Débito (1,9%)' },
+                      { id: 'credit', label: 'Crédito (3,29%)' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(opt.id)}
+                        className={`py-2 px-1 rounded-xl text-[10px] font-extrabold border ${
+                          paymentMethod === opt.id
+                            ? 'bg-[#231F20] text-[#FADADD] border-[#231F20]'
+                            : 'bg-white text-[#6D5959] border-[#E8D8D5]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Ações de Status */}
+              <div className="grid grid-cols-2 gap-2">
+                {appt.status !== 'confirmed' ? (
+                  <button
+                    onClick={() => onUpdateStatus('confirmed')}
+                    className="py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    Confirmar
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => onUpdateStatus('pending')}
+                    className="py-2.5 rounded-2xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold flex items-center justify-center gap-1"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Voltar p/ Pendente
+                  </button>
+                )}
+
+                <button
+                  onClick={() =>
+                    onUpdateStatus('completed', isYasmineAppt ? paymentMethod : undefined)
+                  }
+                  className="py-2.5 rounded-2xl bg-sky-600 text-white text-xs font-extrabold flex items-center justify-center gap-1"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Concluir
+                </button>
+              </div>
+
+              <button
+                onClick={onDelete}
+                className="w-full py-2 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold flex items-center justify-center gap-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Excluir Agendamento
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== MODAL: CENTRAL DE LEMBRETES ====================
+function RemindersCenterModal({
+  reminders,
+  lookaheadDays,
+  onChangeLookaheadDays,
+  onClose,
+  onMarkSent,
+  onToggleConfirm
+}) {
+  const filters = [
+    { days: 0, label: 'Hoje' },
+    { days: 1, label: 'Amanhã' },
+    { days: 3, label: '3 dias' },
+    { days: 5, label: '5 dias' }
+  ];
+
+  const buildReminderMsg = (a) => {
+    const text =
+      `Olá, *${a.clientName}*! 💖\n` +
+      `Passando para confirmar seu horário no *Inspire-se Nails Studio*:\n\n` +
+      `📅 Data: *${formatDateBR(a.date)}*\n` +
+      `⏰ Horário: *${a.startTime}*\n` +
+      `💅 Serviço: *${a.serviceName}*\n` +
+      `👩‍🎨 Profissional: *${a.professionalName}*\n\n` +
+      `Podemos confirmar sua presença?`;
+    return encodeURIComponent(text);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="p-5 pb-3 border-b border-[#E8D8D5] shrink-0 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-extrabold text-[#231F20] flex items-center gap-1.5">
+              <Bell className="w-4 h-4 text-[#B56576]" />
+              Central de Lembretes
+            </h3>
+            <button onClick={onClose} className="p-1.5 rounded-xl bg-[#FAF7F5]">
+              <X className="w-4 h-4" />
             </button>
           </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {filters.map((f) => (
+              <button
+                key={f.days}
+                onClick={() => onChangeLookaheadDays(f.days)}
+                className={`py-1.5 rounded-xl text-xs font-extrabold border ${
+                  lookaheadDays === f.days
+                    ? 'bg-[#231F20] text-[#FADADD] border-[#231F20]'
+                    : 'bg-[#FAF7F5] text-[#6D5959] border-[#E8D8D5]'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
+          {reminders.length === 0 ? (
+            <div className="text-center py-10 text-xs font-bold text-[#6D5959]">
+              Nenhum agendamento pendente para este dia.
+            </div>
+          ) : (
+            reminders.map((a) => (
+              <div
+                key={a.id}
+                className="p-3 rounded-2xl bg-[#FAF7F5] border border-[#E8D8D5] space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold text-[#231F20]">
+                      {a.startTime} • {a.clientName}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#6D5959]">
+                      {a.serviceName} • {a.professionalName}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
+                      a.status === 'confirmed'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {a.status === 'confirmed' ? 'Confirmado' : 'Pendente'}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {a.clientPhone && (
+                    <a
+                      href={`https://wa.me/55${cleanPhone(a.clientPhone)}?text=${buildReminderMsg(a)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => onMarkSent(a.id)}
+                      className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[10px] font-extrabold flex items-center gap-1"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                      WhatsApp
+                    </a>
+                  )}
+                  {!a.reminderSent ? (
+                    <button
+                      onClick={() => onMarkSent(a.id)}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D8D5] text-[10px] font-extrabold text-[#231F20]"
+                    >
+                      Marcar Enviado
+                    </button>
+                  ) : (
+                    <span className="px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-[10px] font-extrabold text-sky-700">
+                      📩 Enviado
+                    </span>
+                  )}
+
+                  {a.status !== 'confirmed' ? (
+                    <button
+                      onClick={() => onToggleConfirm(a.id, 'confirmed')}
+                      className="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700"
+                    >
+                      Confirmado
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => onToggleConfirm(a.id, 'pending')}
+                      className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-700"
+                    >
+                      Voltar p/ Pendente
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
