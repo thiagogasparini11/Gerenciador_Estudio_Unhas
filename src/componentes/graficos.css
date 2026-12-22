@@ -1,4 +1,4 @@
-.colunas{display:flex;gap:10px;align-items:flex-end;height:156px}
+.colunas{display:flex;gap:10px;align-items:flex-end;height:172px}
 .colunas>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
 .colunas span{font-size:13px;font-weight:600;white-space:nowrap}
 .colunas i{width:100%;max-width:64px;border-radius:8px 8px 0 0;background:var(--blush)}

@@ -1,9 +1,5 @@
-export const VERSAO = 'v4.0.0';
+export const VERSAO = 'v5.0.0';
 export const ESTUDIO = 'Inspire-se Nails Studio';
-
-// MODO TESTE: mostra os botões de acesso rápido no login.
-// Antes de colocar em uso: trocar pelo Firebase Authentication e deixar false.
-export const ACESSO_RAPIDO = true;
 
 // Grade da agenda
 export const HORA_INICIO = 5;

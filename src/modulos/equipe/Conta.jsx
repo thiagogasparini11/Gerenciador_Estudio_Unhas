@@ -10,7 +10,7 @@ import Servicos from '../servicos/Servicos.jsx';
 import FormPessoa from './FormPessoa.jsx';
 
 export default function Conta({ aoFechar }) {
-  const { usuario, equipe, sair, gravar, avisar, DEMO } = useDados();
+  const { usuario, equipe, conta, colecao, gravar, avisar, DEMO } = useDados();
   const [tela, setTela] = useState('');
   const [pessoa, setPessoa] = useState(null);
   const gestor = pode.gerirCadastros(usuario);
@@ -23,7 +23,7 @@ export default function Conta({ aoFechar }) {
         <div className="lista">
           {equipe.map((p) => (
             <button key={p.id} className="linha" style={{ width: '100%', textAlign: 'left' }} onClick={() => setPessoa(p)}>
-              <Avatar p={p} /><span className="cresce"><b>{p.name}</b><br /><small>{p.phone || 'Sem WhatsApp cadastrado'}</small></span><ChevronRight size={20} />
+              <Avatar p={p} /><span className="cresce"><b>{p.name}</b><br /><small>{colecao('acessos').some((a) => a.staffId === p.id) ? 'Com acesso' : 'Sem acesso'} · {p.phone || 'sem WhatsApp'}</small></span><ChevronRight size={20} />
             </button>
           ))}
         </div>
@@ -44,9 +44,9 @@ export default function Conta({ aoFechar }) {
         <button className="bt curto" onClick={() => setPessoa(usuario)}>Editar</button></div>
       <div className="lista">
         {gestor && <Item Icone={Sparkles} nome="Serviços e preços" onClick={() => setTela('servicos')} />}
-        {gestor && <Item Icone={Users} nome="Equipe e WhatsApp" onClick={() => setTela('equipe')} />}
+        {gestor && <Item Icone={Users} nome="Equipe e acessos" onClick={() => setTela('equipe')} />}
         {gestor && <label className="linha" style={{ minHeight: 52, cursor: 'pointer' }}><span className="cresce">Trocar logo do estúdio</span><input type="file" accept="image/*" hidden onChange={trocarLogo} /><ChevronRight size={20} /></label>}
-        <Item Icone={LogOut} nome={DEMO ? 'Entrar como outra pessoa' : 'Sair'} onClick={sair} />
+        <Item Icone={LogOut} nome={DEMO ? 'Entrar como outra pessoa' : 'Sair'} onClick={conta.sair} />
       </div>
       <small>{VERSAO}</small>
     </Janela>

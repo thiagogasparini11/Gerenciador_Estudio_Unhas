@@ -6,9 +6,12 @@ import { pode } from '../../base/permissoes.js';
 import { agrupar, STATUS, statusDe } from '../../regras/index.js';
 import { msgAgendaDoDia, msgCliente } from '../../regras/mensagens.js';
 import { Janela, Seg, Zap } from '../../componentes/index.jsx';
+import LembreteCompra from '../estoque/LembreteCompra.jsx';
+import Conferir from '../financeiro/Conferir.jsx';
+import LembretePagamento from '../financeiro/LembretePagamento.jsx';
 import Repasses from '../financeiro/Repasses.jsx';
 
-export default function Notificacoes({ aoFechar }) {
+export default function Notificacoes({ aoFechar, irPara }) {
   const { atendimentos, profissionais, usuario, gravar } = useDados();
   const propria = pode.atende(usuario);
   const [quem, setQuem] = useState(propria ? 'meus' : 'todas');
@@ -27,6 +30,9 @@ export default function Notificacoes({ aoFechar }) {
   const fimDeSemana = [0, 6].includes(dataDe(hoje).getDay());
   return (
     <Janela titulo="Notificações" aoFechar={aoFechar}>
+      <LembretePagamento aoAbrir={() => irPara('desempenho')} />
+      {pode.verFinanceiro(usuario) && <Conferir />}
+      <LembreteCompra aoAbrir={() => irPara('estoque')} />
       {fimDeSemana && pode.verFinanceiro(usuario) && (
         <section className="bloco"><h3>Fechamento da semana</h3><Repasses periodo={periodoDe('semana', 0)} /></section>
       )}

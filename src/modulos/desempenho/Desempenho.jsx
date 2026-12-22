@@ -5,12 +5,16 @@ import { centavos, reais } from '../../base/dinheiro.js';
 import { pode } from '../../base/permissoes.js';
 import { valorDe } from '../../regras/index.js';
 import { Avatar, Navegador, Seg } from '../../componentes/index.jsx';
-import { Barras, Colunas } from '../../componentes/graficos.jsx';
+import { Colunas } from '../../componentes/graficos.jsx';
 import Fechamento from '../financeiro/Fechamento.jsx';
+import Expectativa from './Expectativa.jsx';
+import Faturamento from './Faturamento.jsx';
+import Pizza from './Pizza.jsx';
+import { historicoDe, servicosDe } from './calculos.js';
+import Pagamento from '../financeiro/Pagamento.jsx';
 import Ocupacao from './Ocupacao.jsx';
 import './desempenho.css';
 
-const curto = (v) => (v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : `R$ ${Math.round(v)}`);
 const atend = (n) => `${n} ${n === 1 ? 'atendimento' : 'atendimentos'}`;
 
 export default function Desempenho() {
@@ -29,16 +33,12 @@ export default function Desempenho() {
   const soma = (l) => centavos(l.reduce((s, a) => s + valorDe(a), 0));
   const conta = (s) => doPeriodo.filter((a) => (a.status || 'pending') === s).length;
 
-  const historico = [3, 2, 1, 0].map((i) => {
-    const q = periodoDe(modo, desloc - i);
-    const l = base.filter((a) => a.status === 'completed' && noPeriodo(a.date, q));
-    return { nome: i === 0 && desloc === 0 ? 'Atual' : q.curto, valor: valores ? soma(l) : l.length };
-  });
-  const porServico = Object.values(feitos.reduce((m, a) => {
-    const x = (m[a.serviceName] ||= { nome: a.serviceName, valor: 0, total: 0 });
-    x.valor++; x.total += valorDe(a);
-    return m;
-  }, {})).sort((a, b) => b.valor - a.valor).map((x) => ({ ...x, texto: valores ? `${x.valor}x · ${reais(x.total)}` : `${x.valor}x` }));
+  // Na visão do estúdio o valor é só o bruto. O líquido é de cada uma.
+  const prof = visao === 'meu' ? usuario : null;
+  const historico = historicoDe(prof, base, modo, desloc);
+  const comRepasse = visao === 'meu' && usuario.commissionType !== 'c6';
+  const servicos = servicosDe(feitos);
+  const expectativa = desloc >= 0 && <Expectativa prof={prof} lista={base} valores={valores} comLiquido={comRepasse} />;
 
   return (
     <div className="pagina">
@@ -50,7 +50,7 @@ export default function Desempenho() {
       </div>
 
       {visao === 'meu'
-        ? <Fechamento prof={usuario} periodo={p} />
+        ? <><Fechamento prof={usuario} periodo={p} />{comRepasse && modo === 'semana' && <Pagamento key={p.inicio} prof={usuario} periodo={p} />}</>
         : valores && <div className="numero"><small>Faturamento do estúdio</small><b className="num">{reais(soma(feitos))}</b><span>{atend(feitos.length)}</span></div>}
 
       <div className="tres">
@@ -78,10 +78,15 @@ export default function Desempenho() {
         </section>
       )}
 
-      <section><h2>{valores ? 'Total concluído' : 'Atendimentos concluídos'}</h2><Colunas dados={historico} texto={valores ? curto : String} /></section>
-      <section><h2>Serviços mais feitos</h2>
-        {porServico.length ? <Barras dados={porServico} /> : <p className="vazio">Nenhum atendimento concluído neste período.</p>}
+      <section><div className="titulo"><h2>{!valores ? 'Atendimentos concluídos' : visao === 'meu' ? 'Seus ganhos' : 'Total concluído'}</h2><small>Comparação com {{ semana: 'as últimas semanas', mes: 'os últimos meses', tri: 'os últimos trimestres' }[modo]}</small></div>
+        {valores
+          ? <Faturamento dados={historico.map((h) => ({ ...h, valor: visao === 'meu' ? h.liquido : h.bruto }))} />
+          : <Colunas dados={historico.map((h) => ({ nome: h.nome, valor: h.qtd }))} texto={String} />}
       </section>
+      <section><h2>Serviços mais feitos</h2>
+        {servicos.length ? <Pizza key={p.inicio + visao} dados={servicos} valores={valores} /> : <p className="vazio">Nenhum atendimento concluído neste período.</p>}
+      </section>
+      {expectativa}
     </div>
   );
 }

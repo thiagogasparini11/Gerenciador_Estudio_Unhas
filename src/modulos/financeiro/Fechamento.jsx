@@ -12,9 +12,9 @@ export default function Fechamento({ prof, periodo }) {
   if (!f.linhas.length)
     return (
       <div className="fech">
-        <small>Total que você fez</small><b className="num grande">{reais(f.bruto)}</b>
+        <small>Você ganhou</small><b className="num grande">{reais(f.liquido)}</b>
+        <div><span>Total dos seus atendimentos</span><b className="num">{reais(f.bruto)}</b></div>
         <div><span>A pagar ao estúdio (50%)</span><b className="num">{reais(f.repasse)}</b></div>
-        <div><span>Fica com você</span><b className="num">{reais(f.liquido)}</b></div>
       </div>
     );
   return (

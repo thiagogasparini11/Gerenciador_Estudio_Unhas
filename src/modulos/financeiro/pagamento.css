@@ -1,0 +1,8 @@
+.pagina .pagto,.pagto{border-radius:18px;padding:14px 18px;display:grid;gap:12px;border:1px solid var(--linha)}
+.pagto.informado{background:var(--feito-f);border-color:transparent}.pagto.informado svg{color:var(--feito)}
+.pagto.conferido{background:var(--ok-f);border-color:transparent}.pagto.conferido svg{color:var(--ok)}
+.pagto small{color:var(--tinta)}
+.repasse{display:grid;gap:8px}
+.repasse .st{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.repasse .conferido{color:var(--ok)}.repasse .informado{color:var(--feito)}
+.repasse .st .bt{margin-left:auto}

@@ -1,0 +1,12 @@
+.item>button:first-child{text-align:left}
+.qtd{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:19px;flex:none;background:var(--claro)}
+.qtd.baixo{background:var(--pend-f);color:var(--pend)}
+.qtd.acabou{background:var(--erro-f);color:var(--erro)}
+.qtd.contar{border:1.5px dashed var(--linha);background:none;color:var(--texto)}
+.passo{display:flex;align-items:center;justify-content:center;gap:18px}
+.passo button{width:52px;height:52px;border-radius:50%;background:var(--claro);display:grid;place-items:center}
+.passo output{font-size:32px;font-weight:700;min-width:56px;text-align:center}
+.compra-qtd{width:74px;height:46px;border:1px solid var(--linha);border-radius:12px;text-align:center;font-size:16px}
+.proxima{background:var(--blush);border-radius:18px;padding:16px 18px;display:grid;gap:2px}
+.proxima b{font-size:23px;line-height:1.2}
+.proxima .campo{margin-top:10px;color:var(--tinta)}

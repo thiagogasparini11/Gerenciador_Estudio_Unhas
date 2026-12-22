@@ -1,18 +1,15 @@
 // Única parte do sistema que conhece o Firebase.
 // Os módulos usam sempre: ouvir, criar, salvar, atualizar, apagar.
-import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, doc, onSnapshot, writeBatch } from 'firebase/firestore';
-import { firebaseConfig } from './config.js';
-
-const db = getFirestore(initializeApp(firebaseConfig));
-// Mesmo caminho da versão anterior: os dados já cadastrados continuam valendo.
-const col = (nome) => collection(db, 'artifacts', 'inspirese-estudio', 'public', 'data', nome);
+import { doc, increment, limit, onSnapshot, orderBy, query, runTransaction, where, writeBatch } from 'firebase/firestore';
+import { colecao as col, db } from './firebase.js';
+export { conta } from './contaFirebase.js';
 
 export const DEMO = false;
 
 export const banco = {
-  ouvir: (nome, aoMudar, aoErrar) =>
-    onSnapshot(col(nome), (s) => aoMudar(s.docs.map((d) => ({ ...d.data(), id: d.id }))), aoErrar),
+  // recentes: só os últimos registros. soDe: só os registros desta profissional.
+  ouvir: (nome, aoMudar, aoErrar, { recentes, soDe } = {}) =>
+    onSnapshot(query(col(nome), ...(recentes ? [orderBy('at', 'desc'), limit(recentes)] : []), ...(soDe ? [where('professionalId', '==', soDe)] : [])), (s) => aoMudar(s.docs.map((d) => ({ ...d.data(), id: d.id }))), aoErrar),
 
   // Grava tudo junto: num atendimento duplo, ou entram os dois ou nenhum.
   criar: async (nome, itens) => {
@@ -38,6 +35,31 @@ export const banco = {
   apagar: async (nome, ids) => {
     const lote = writeBatch(db);
     ids.forEach((id) => lote.delete(doc(col(nome), id)));
+    await lote.commit();
+  },
+
+  // Soma ou tira de um número e registra quem fez, tudo junto. Se duas pessoas
+  // mexerem ao mesmo tempo, as duas contam, e o número nunca fica negativo.
+  somar: async (nome, id, campo, delta, registro) => {
+    const alvo = doc(col(nome), id);
+    const reg = doc(col(registro.nome));
+    await runTransaction(db, async (t) => {
+      const novo = Number((await t.get(alvo)).data()?.[campo] || 0) + delta;
+      if (novo < 0) throw new Error('não há quantidade suficiente');
+      t.update(alvo, { [campo]: novo });
+      t.set(reg, registro.dados);
+    });
+    return reg.id;
+  },
+  // Várias gravações diferentes que entram todas ou nenhuma
+  lote: async (passos) => {
+    const lote = writeBatch(db);
+    passos.forEach(({ fazer, nome, id, campo, valor, dados }) => {
+      const ref = id ? doc(col(nome), id) : doc(col(nome));
+      if (fazer === 'somar') lote.update(ref, { [campo]: increment(valor) });
+      if (fazer === 'salvar') lote.set(ref, dados, { merge: true });
+      if (fazer === 'apagar') lote.delete(ref);
+    });
     await lote.commit();
   }
 };
