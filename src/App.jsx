@@ -4,7 +4,7 @@ import { useDados } from './base/Dados.jsx';
 import { hojeISO } from './base/datas.js';
 import { MODULOS } from './modulos/index.js';
 import { Avatar, Janela, Logo } from './componentes/index.jsx';
-import Login from './modulos/login/Login.jsx';
+import Login, { PrimeiroAcesso } from './modulos/login/Login.jsx';
 import NovoAtendimento from './modulos/agenda/NovoAtendimento.jsx';
 import Notificacoes from './modulos/notificacoes/Notificacoes.jsx';
 import { contarPendencias } from './modulos/notificacoes/contar.js';
@@ -14,14 +14,17 @@ export default function App() {
   const d = useDados();
   return (
     <>
-      {d.usuario ? <Sistema key={d.usuario.id} /> : <Login />}
+      {d.verificando ? <div className="tela login" aria-label="Abrindo"><div><Logo /></div></div>
+        : !d.usuario ? <Login />
+        : d.provisoria ? <PrimeiroAcesso />
+        : <Sistema key={d.usuario.id} />}
       {d.mensagem && (
         <Janela titulo="Mensagem que abriria no WhatsApp" aoFechar={() => d.setMensagem(null)}>
           <div className="balao">{d.mensagem}</div>
           <button className="bt largo" onClick={() => d.setMensagem(null)}>Voltar</button>
         </Janela>
       )}
-      {d.aviso && <div role="status" className={`aviso ${d.aviso.erro ? 'erro' : ''}`}>{d.aviso.texto}</div>}
+      {d.aviso && <div role="status" className={`aviso ${d.aviso.erro ? 'erro' : ''}`}>{d.aviso.texto}{d.aviso.desfazer && <button onClick={() => { d.aviso.desfazer(); d.fecharAviso(); }}>Desfazer</button>}</div>}
     </>
   );
 }
@@ -38,7 +41,7 @@ function Sistema() {
   const abrirNovo = (inicial = {}) => setNovo({ data, ...inicial });
 
   const item = (m) => (
-    <button key={m.id} aria-label={m.nome} title={m.nome} aria-current={aba === m.id ? 'page' : undefined} onClick={() => setAba(m.id)}>
+    <button key={m.id} aria-label={m.nome} className={m.alerta?.(d) ? 'com-ponto' : ''} title={m.nome} aria-current={aba === m.id ? 'page' : undefined} onClick={() => setAba(m.id)}>
       <m.Icone size={27} />
     </button>
   );
@@ -61,7 +64,7 @@ function Sistema() {
         {modulos.slice(2).map(item)}
       </nav>
       {novo && <NovoAtendimento inicial={novo} aoFechar={() => setNovo(null)} aoSalvar={(dia) => { setData(dia); setAba('agenda'); }} />}
-      {janela === 'avisos' && <Notificacoes aoFechar={() => setJanela(null)} />}
+      {janela === 'avisos' && <Notificacoes aoFechar={() => setJanela(null)} irPara={(id) => { setAba(id); setJanela(null); }} />}
       {janela === 'conta' && <Conta aoFechar={() => setJanela(null)} />}
     </div>
   );

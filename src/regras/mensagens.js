@@ -24,11 +24,25 @@ export const msgAgendaDoDia = (prof, data, lista) =>
   `Oi, ${prof.name}! Sua agenda de ${quando(data).replace(/,$/, '')}:\n\n` +
   lista.map((a) => `• *${a.startTime}* ${a.clientName}, ${a.serviceName}`).join('\n');
 
-export const msgCobranca = (prof, f, p) =>
+export const msgCobranca = (prof, f, p, pago = 0, falta = f.repasse) =>
   `Oi, ${prof.name}! Fechamento da semana de ${dataCurta(p.inicio)} a ${dataCurta(p.fim)}:\n\n` +
-  `• Atendimentos: ${f.qtd}\n• Total: ${reais(f.bruto)}\n• A pagar ao estúdio (50%): *${reais(f.repasse)}*`;
+  `• Atendimentos: ${f.qtd}\n• Total: ${reais(f.bruto)}\n• Estúdio (50%): ${reais(f.repasse)}\n` +
+  (pago ? `• Já pago: ${reais(pago)}\n` : '') +
+  `\nFalta pagar: *${reais(falta)}*. Quando fizer, avise no sistema, em Desempenho.`;
 
 export const msgResumoGerencia = (linhas, p) =>
   `*Fechamento da semana, ${dataCurta(p.inicio)} a ${dataCurta(p.fim)}*\n\n` +
-  linhas.map(({ prof, f }) => `• ${prof.name} tem que pagar *${reais(f.repasse)}* dos ${reais(f.bruto)} que fez`).join('\n') +
-  `\n\nTotal a receber: *${reais(linhas.reduce((s, l) => s + l.f.repasse, 0))}*`;
+  linhas.map((s) =>
+    s.falta > 0 ? `• ${s.prof.name} tem que pagar *${reais(s.falta)}* (fez ${reais(s.f.bruto)}${s.reg ? `, já pagou ${reais(s.reg.valor)}` : ''})`
+    : s.estado === 'conferido' ? `• ${s.prof.name} pagou ${reais(s.reg.valor)} ✅ conferido`
+    : s.estado === 'informado' ? `• ${s.prof.name} informou que pagou ${reais(s.reg.valor - (s.reg.jaConferido || 0))}, falta conferir`
+    : `• ${s.prof.name} não tem valor a pagar`).join('\n') +
+  `\n\nAinda falta receber: *${reais(linhas.reduce((t, s) => t + s.falta, 0))}*`;
+
+export const msgCompra = ({ itens, pedidos }, qtdTexto) =>
+  `🛒 *Lista de compras, ${ESTUDIO}*\n` +
+  (itens.length ? '\n*Estoque acabando*\n' + itens.map((i) => `• ${i.name}: comprar ${qtdTexto(i.comprar, i.unit)}`).join('\n') + '\n' : '') +
+  (pedidos.length ? '\n*Pedidos da equipe*\n' + pedidos.map((p) => `• ${p.text} (${p.userName})`).join('\n') : '');
+
+export const msgAcesso = (p, email, senha) =>
+  `Oi, ${p.name}! Seu acesso ao sistema do *${ESTUDIO}*:\n\n🔗 ${window.location.origin}\n📧 ${email}\n🔑 Senha provisória: ${senha}\n\nNo primeiro acesso você escolhe a sua senha.`;

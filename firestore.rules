@@ -1,0 +1,113 @@
+rules_version = '2';
+
+// REGRAS DO BANCO - Inspire-se
+// Antes de publicar, troque thiago@sejah3c.com (aparece uma vez só, logo abaixo)
+// pelo e-mail do Thiago, em letras minúsculas.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /artifacts/inspirese-estudio/public/data {
+
+      function emailDoGerente() { return 'COLOQUE-SEU-EMAIL-AQUI'; }
+
+      function meuAcesso() { return /databases/$(db)/documents/artifacts/inspirese-estudio/public/data/acessos/$(request.auth.uid); }
+      function equipe() { return request.auth != null && exists(meuAcesso()); }
+      function quem() { return get(meuAcesso()).data.staffId; }
+      function gerencia() { return equipe() && quem() in ['thiago', 'yasmine']; }
+      function coordena() { return equipe() && quem() in ['thiago', 'yasmine', 'larissa']; }
+      function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      // Quem entra no sistema. Sem um documento aqui, a conta não abre nada.
+      match /acessos/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if gerencia();
+        allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email == emailDoGerente() && request.resource.data.staffId == 'thiago';
+        allow update: if request.auth != null && request.auth.uid == uid && mudou().hasOnly(['provisoria']);
+      }
+
+      match /staff/{id} {
+        allow read: if equipe();
+        allow write: if gerencia();
+        allow create: if equipe() && id == quem() && !request.resource.data.keys().hasAny(['role', 'commissionType']);
+        allow update: if equipe() && id == quem() && !mudou().hasAny(['role', 'commissionType']);
+      }
+
+      match /clients/{id} {
+        allow read, write: if equipe();
+      }
+
+      match /services/{id} {
+        allow read: if equipe();
+        allow write: if gerencia();
+      }
+
+      match /settings/{id} {
+        allow read: if equipe();
+        allow write: if gerencia();
+        allow write: if id == 'estoque' && coordena();
+      }
+
+      match /blocks/{id} {
+        allow read: if equipe();
+        allow write: if coordena();
+        allow create: if equipe() && request.resource.data.professionalId == quem();
+        allow delete: if equipe() && resource.data.professionalId == quem();
+      }
+
+      // Cada profissional mexe no que é dela. No atendimento duplo, pode marcar,
+      // confirmar e remarcar o lado da colega, mas não mudar valor nem concluir.
+      match /appointments/{id} {
+        allow read: if equipe();
+        allow write: if coordena();
+        allow create: if equipe() && request.resource.data.professionalId == quem();
+        allow create: if equipe() && request.resource.data.pairId != '' && request.resource.data.status == 'pending';
+        allow update: if equipe() && resource.data.professionalId == quem() && request.resource.data.professionalId == quem();
+        allow update: if equipe() && resource.data.pairId != '' && resource.data.status != 'completed' && request.resource.data.status != 'completed'
+          && mudou().hasOnly(['status', 'reminderSent', 'staffNotified', 'date', 'startTime', 'endTime']);
+        allow delete: if equipe() && resource.data.professionalId == quem();
+        allow delete: if equipe() && resource.data.pairId != '' && resource.data.status != 'completed';
+      }
+
+      match /stockItems/{id} {
+        allow read, create: if equipe();
+        allow update: if equipe() && !mudou().hasAny(['active']);
+        allow write: if gerencia();
+      }
+      match /stockMoves/{id} {
+        allow read: if equipe();
+        allow create: if equipe() && request.resource.data.userId == quem();
+        allow delete: if equipe() && resource.data.userId == quem();
+        allow delete: if gerencia();
+      }
+      match /stockRequests/{id} {
+        allow read: if equipe();
+        allow create: if equipe() && request.resource.data.userId == quem();
+        allow update: if equipe() && resource.data.userId == quem() && !mudou().hasAny(['userId']);
+        allow update: if coordena();
+      }
+
+      // Pagamentos: ela informa, só a gerência confere.
+      match /payments/{id} {
+        allow read, write: if gerencia();
+        allow read: if equipe() && resource.data.professionalId == quem();
+        allow create: if equipe() && request.resource.data.professionalId == quem() && id == quem() + '_' + request.resource.data.inicio
+          && request.resource.data.confirmedAt == '' && request.resource.data.jaConferido == 0;
+        // informar de novo, sem nada conferido ainda
+        allow update: if equipe() && resource.data.professionalId == quem() && resource.data.confirmedAt == ''
+          && mudou().hasOnly(['valor', 'paidAt', 'paidBy']);
+        // pagar a diferença depois de uma parte conferida
+        allow update: if equipe() && resource.data.professionalId == quem() && resource.data.confirmedAt != ''
+          && mudou().hasOnly(['valor', 'paidAt', 'paidBy', 'confirmedAt', 'confirmedBy', 'jaConferido', 'jaConferidoEm', 'jaConferidoPor'])
+          && request.resource.data.confirmedAt == '' && request.resource.data.confirmedBy == ''
+          && request.resource.data.jaConferido == resource.data.valor
+          && request.resource.data.jaConferidoEm == resource.data.confirmedAt
+          && request.resource.data.jaConferidoPor == resource.data.confirmedBy;
+        // desfazer o aviso da diferença
+        allow update: if equipe() && resource.data.professionalId == quem() && resource.data.confirmedAt == '' && resource.data.jaConferido > 0
+          && mudou().hasOnly(['valor', 'confirmedAt', 'confirmedBy'])
+          && request.resource.data.valor == resource.data.jaConferido
+          && request.resource.data.confirmedAt == resource.data.jaConferidoEm
+          && request.resource.data.confirmedBy == resource.data.jaConferidoPor;
+      }
+    }
+  }
+}

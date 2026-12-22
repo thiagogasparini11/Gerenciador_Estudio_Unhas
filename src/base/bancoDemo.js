@@ -1,11 +1,22 @@
 // Banco de mentira, em memória: mesmas funções do bancoFirebase, com dados fictícios.
 // Recarregar a página volta tudo ao começo.
 import { montarServicos } from '../regras/servicos.js';
+import { conferir, idPagamento, informar, situacaoPagamento } from '../regras/pagamentos.js';
 import { precoDe, fimDe } from '../regras/index.js';
 import { montarEquipe } from '../regras/equipe.js';
-import { dataDe, hojeISO, paraMin, semanaDe, somarDias } from './datas.js';
+import { ITENS_INICIAIS } from '../regras/estoque.js';
+import { dataDe, hojeISO, paraMin, periodoDe, semanaDe, somarDias } from './datas.js';
 
 export const DEMO = true;
+
+let avisarConta = () => {};
+export const conta = {
+  ouvir: (f) => { avisarConta = f; f(null); return () => {}; },
+  entrarComo: (id) => avisarConta({ id, uid: `u_${id}`, provisoria: false }),
+  sair: async () => avisarConta(null),
+  trocarSenha: async () => {},
+  criarAcesso: async (staffId, email) => { await banco.criar('acessos', [{ staffId, email, provisoria: true }]); }
+};
 
 const nomes = ['Ana Paula Reis', 'Beatriz Moura', 'Camila Duarte', 'Débora Lins', 'Elaine Prado', 'Fernanda Sá', 'Helena Costa', 'Isabela Nunes', 'Juliana Alves', 'Karina Melo', 'Letícia Braga', 'Mariana Rocha', 'Natália Dias', 'Patrícia Gomes', 'Renata Lima', 'Sabrina Teles'];
 const clients = nomes.map((name, i) => ({ id: `c${i}`, name, phone: `17 00000-00${String(i + 10)}` }));
@@ -33,7 +44,7 @@ function gerar() {
     });
   };
   const inicio = somarDias(semanaDe(hoje).inicio, -28);
-  for (let d = 0; d < 42; d++) {
+  for (let d = 0; d < 63; d++) {
     const dia = somarDias(inicio, d);
     if (dataDe(dia).getDay() === 0) continue;
     const longe = dia > somarDias(hoje, 3);
@@ -56,10 +67,42 @@ function gerar() {
   return lista;
 }
 
+// Semanas antigas conferidas. Na passada, uma de cada jeito.
+function pagamentosDemo() {
+  const equipe = montarEquipe();
+  const novo = (id, n, conf) => {
+    const prof = equipe.find((p) => p.id === id), periodo = periodoDe('semana', n);
+    const s = situacaoPagamento(prof, periodo, dados.appointments, []);
+    return { id: idPagamento(prof, periodo), ...informar(s, prof), ...(conf ? conferir({ name: 'Thiago' }) : {}) };
+  };
+  return [...[-4, -3, -2].flatMap((n) => ['daiane', 'danielle', 'gabriela'].map((id) => novo(id, n, true))), novo('daiane', -1, true), novo('danielle', -1, false)];
+}
+
+function estoqueDemo() {
+  const ha = (dias, h) => new Date(Date.now() - dias * 864e5 - h * 36e5).toISOString();
+  const qtd = [5, 1, 3, 6, 2, 0, 7, 4];
+  const stockItems = ITENS_INICIAIS.map((i, k) => ({ ...i, quantity: qtd[k] }));
+  const mov = (id, itemName, type, qty, userId, userName, at) => ({ id, itemId: stockItems.find((i) => i.name === itemName).id, itemName, type, qty, userId, userName, at });
+  return {
+    stockItems,
+    stockMoves: [
+      mov('m1', 'Top coat', 'saida', 1, 'danielle', 'Danielle', ha(0, 1)), mov('m2', 'Álcool isopropílico', 'saida', 1, 'daiane', 'Daiane', ha(1, 2)),
+      mov('m3', 'Luvas', 'saida', 1, 'gabriela', 'Gabriela', ha(1, 4)), mov('m4', 'Lixas', 'entrada', 5, 'larissa', 'Larissa', ha(3, 0))
+    ],
+    stockRequests: [
+      { id: 'p1', text: 'Esmalte roxo', userId: 'daiane', userName: 'Daiane', at: ha(1, 1), status: 'aberto' },
+      { id: 'p2', text: 'Esmalte vermelho vivo', userId: 'gabriela', userName: 'Gabriela', at: ha(2, 1), status: 'aberto' }
+    ],
+    settings: [{ id: 'estoque', proximaCompra: somarDias(hojeISO(), 2) }]
+  };
+}
+
 const dados = {
   clients, appointments: gerar(), services: [], staff: [], settings: [],
   blocks: [0, 1, 2, 3].map((n) => ({ id: `b${n}`, date: somarDias(hojeISO(), n), professionalId: 'gabriela', startTime: '12:00', endTime: '13:00', reason: 'Almoço' }))
 };
+Object.assign(dados, estoqueDemo(), { payments: pagamentosDemo() });
+dados.acessos = montarEquipe().map((p) => ({ id: `u_${p.id}`, staffId: p.id, email: `${p.id}@exemplo.com`, provisoria: false }));
 const ouvintes = {};
 const emitir = (nome) => (ouvintes[nome] || []).forEach((f) => f([...dados[nome]]));
 let seq = 0;
@@ -88,5 +131,18 @@ export const banco = {
   async apagar(nome, ids) {
     dados[nome] = dados[nome].filter((x) => !ids.includes(x.id));
     emitir(nome);
+  },
+  async somar(nome, id, campo, delta, registro) {
+    const novo = Number(dados[nome].find((x) => x.id === id)?.[campo] || 0) + delta;
+    if (novo < 0) throw new Error('não há quantidade suficiente');
+    await banco.atualizar(nome, [id], { [campo]: novo });
+    return (await banco.criar(registro.nome, [registro.dados]))[0].id;
+  },
+  async lote(passos) {
+    for (const { fazer, nome, id, campo, valor, dados: d } of passos) {
+      if (fazer === 'somar') await banco.atualizar(nome, [id], { [campo]: Number(dados[nome].find((x) => x.id === id)[campo] || 0) + valor });
+      if (fazer === 'salvar') id ? await banco.salvar(nome, id, d) : await banco.criar(nome, [d]);
+      if (fazer === 'apagar') await banco.apagar(nome, [id]);
+    }
   }
 };

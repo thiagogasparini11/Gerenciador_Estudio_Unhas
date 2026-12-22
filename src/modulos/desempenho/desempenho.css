@@ -9,3 +9,26 @@
 .ocupacao td{height:38px;text-align:center;border-radius:8px;border:1px solid var(--linha)}
 .ocupacao .n1{background:#FBE6E6}.ocupacao .n2{background:#EFB9BE}.ocupacao .n3{background:var(--rosa);color:#fff}
 .ocupacao .n1,.ocupacao .n2,.ocupacao .n3{border-color:transparent}
+.fat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.fat>div{display:grid;justify-items:center;font-size:13px}
+.fat b{white-space:nowrap;letter-spacing:-.02em}
+.fat small,.colunas small{white-space:pre-line;text-align:center;line-height:1.25}
+.fat .atual{color:var(--tinta);font-weight:700}
+.titulo small{display:block}
+@media(max-width:380px){.fat b{font-size:12px}}
+.torre{position:relative;width:100%;max-width:60px;height:120px;margin:6px 0 3px;border-bottom:1px solid var(--linha)}
+.torre i{position:absolute;bottom:0;left:0;right:0;border-radius:6px 6px 0 0;background:var(--rosa)}
+.previsto .torre i{background:repeating-linear-gradient(135deg,#A8505F 0 5px,#C98792 5px 10px)}
+.pizza{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;justify-content:center}
+.roda{position:relative;width:196px;flex:none}
+.roda svg{display:block;width:100%}.roda circle{cursor:pointer;transition:opacity .15s}
+.roda>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.roda b{font-size:32px;line-height:1.1}
+.nomes{flex:1 1 270px;display:grid}
+.nomes button{display:flex;align-items:center;gap:10px;min-height:46px;text-align:left;padding:4px 8px;border-radius:10px;font-size:14px}
+.nomes [aria-pressed=true]{background:var(--claro)}
+.nomes i{width:13px;height:13px;border-radius:4px;flex:none}.nomes span{flex:1}.nomes small{display:block}
+.expect small{display:block}
+.cartoes{border:1px solid var(--linha);border-radius:16px;padding:0 14px}
+.cartoes>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--linha)}
+.cartoes>div:last-child{border:0}.cartoes .dir{text-align:right;flex:none}.cartoes strong{color:var(--tinta)}
