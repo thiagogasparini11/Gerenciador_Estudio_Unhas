@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { banco, conta, DEMO } from '@banco';
 import { leitura } from './permissoes.js';
 import { montarEquipe } from '../regras/equipe.js';
+import { comNumeroDaFicha } from '../regras/clientes.js';
 import { montarServicos } from '../regras/servicos.js';
 
 const Ctx = createContext(null);
@@ -67,7 +68,7 @@ export function DadosProvider({ children }) {
       profissionais: equipe.filter((p) => p.role === 'professional'),
       servicos: montarServicos(bruto.services),
       clientes: bruto.clients || [],
-      atendimentos: (bruto.appointments || []).filter((a) => a.status !== 'cancelled'),
+      atendimentos: comNumeroDaFicha((bruto.appointments || []).filter((a) => a.status !== 'cancelled'), bruto.clients || []),
       bloqueios: bruto.blocks || [],
       logo: bruto.settings ? logo : lerLocal('inspirese_logo') || '',
       carregando: !bruto.appointments,

@@ -32,3 +32,5 @@
 .bloqueado{background:repeating-linear-gradient(135deg,#F1ECEB 0 6px,#E8E1E0 6px 12px);color:var(--texto)}
 .agora{position:absolute;left:0;right:0;height:2px;background:var(--erro);pointer-events:none}
 .pessoa-status{display:flex;gap:10px;align-items:flex-start}
+.sugestoes{border:1px solid var(--linha);border-radius:12px;padding:2px 12px;margin-top:-8px}
+.sugestoes>*{width:100%;text-align:left;display:flex}

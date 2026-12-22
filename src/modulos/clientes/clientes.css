@@ -1,0 +1,2 @@
+.colar{width:100%;border:1px solid var(--linha);border-radius:12px;padding:12px;font-size:16px;font-weight:400;color:var(--tinta);resize:vertical}
+.previa{max-height:42vh;overflow-y:auto;border-block:1px solid var(--linha)}

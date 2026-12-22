@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // REGRAS DO BANCO - Inspire-se
-// Antes de publicar, troque thiago@sejah3c.com (aparece uma vez só, logo abaixo)
+// Antes de publicar, troque COLOQUE-SEU-EMAIL-AQUI (aparece uma vez só, logo abaixo)
 // pelo e-mail do Thiago, em letras minúsculas.
 service cloud.firestore {
   match /databases/{db}/documents {
