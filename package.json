@@ -1,20 +1,23 @@
 {
-  "name": "inspire-se-studio",
+  "name": "inspirese-studio",
   "private": true,
-  "version": "0.0.0",
+  "version": "4.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "demo": "vite --mode demo",
+    "build": "vite build",
+    "build:demo": "vite build --mode demo --outDir dist-demo",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "firebase": "^10.12.0",
-    "lucide-react": "^0.400.0",
+    "firebase": "^10.14.1",
+    "lucide-react": "^0.460.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.1",
-    "vite": "^5.4.1"
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
   }
 }

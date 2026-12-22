@@ -1,0 +1,11 @@
+.pagina section{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.numero{background:var(--blush);border-radius:18px;padding:18px;display:grid;gap:2px}
+.numero small{color:var(--tinta)}.numero b{font-size:34px;line-height:1.1;letter-spacing:-.02em}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px;text-align:center}
+.tres div{border-radius:14px;padding:12px 4px}.tres b{display:block;font-size:24px;line-height:1.1}
+.ocupacao{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-size:13px}
+.ocupacao th{font-weight:600;color:var(--texto);line-height:1.2}
+.ocupacao th:first-child{width:66px;text-align:left;color:var(--tinta)}
+.ocupacao td{height:38px;text-align:center;border-radius:8px;border:1px solid var(--linha)}
+.ocupacao .n1{background:#FBE6E6}.ocupacao .n2{background:#EFB9BE}.ocupacao .n3{background:var(--rosa);color:#fff}
+.ocupacao .n1,.ocupacao .n2,.ocupacao .n3{border-color:transparent}
