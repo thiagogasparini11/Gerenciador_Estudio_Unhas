@@ -6,10 +6,11 @@ import { reais } from '../../base/dinheiro.js';
 import { pode } from '../../base/permissoes.js';
 import { conflitos, fimDe, precoDe } from '../../regras/index.js';
 import { msgCliente, msgNovoAtendimento } from '../../regras/mensagens.js';
+import { mesmoNome, mesmoNumero } from '../../regras/clientes.js';
+import EscolherCliente from './EscolherCliente.jsx';
 import { Campo, Janela, Zap } from '../../componentes/index.jsx';
 
 export const HORARIOS = Array.from({ length: (HORA_FIM - HORA_INICIO) * 2 + 1 }, (_, i) => deMin(HORA_INICIO * 60 + i * 30));
-const igual = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
 export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
   const d = useDados();
@@ -17,7 +18,7 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
   const presa = !pode.agendarParaTodas(usuario);
   const prof0 = presa ? usuario.id : inicial.profId || (pode.atende(usuario) ? usuario.id : profissionais[0].id);
 
-  const [f, setF] = useState({ data: inicial.data, inicio: inicial.inicio || '09:00', cliente: '', telefone: '', obs: '', guardar: true });
+  const [f, setF] = useState({ data: inicial.data, inicio: inicial.inicio || '09:00', cliente: inicial.cliente?.name || '', clienteId: inicial.cliente?.id || '', telefone: inicial.cliente?.phone || '', obs: '', guardar: true });
   // Uma parte por profissional. No atendimento duplo são duas.
   const parte = (profId) => ({ profId, servicoId: '', preco: '', extra: '', extraDesc: '' });
   const [partes, setPartes] = useState([parte(prof0)]);
@@ -39,11 +40,8 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
     }));
   };
   const total = (p) => Number(p.preco || 0) + Number(p.extra || 0);
-  const mudaCliente = (e) => {
-    const c = clientes.find((x) => igual(x.name, e.target.value));
-    setF({ ...f, cliente: e.target.value, telefone: c?.phone || f.telefone });
-  };
-  const clienteNova = f.cliente.trim() && !clientes.some((c) => igual(c.name, f.cliente));
+  const ficha = clientes.find((c) => c.id === f.clienteId);
+  const guardarNova = !ficha && f.guardar && !mesmoNome(clientes, f.cliente).length;
   const choques = partes.flatMap((p) =>
     p.servicoId ? conflitos({ profId: p.profId, data: f.data, inicio: f.inicio, duracao: serv(p.servicoId)?.duration }, d.atendimentos, d.bloqueios).map((t) => `${prof(p.profId).name}: ${t}`) : []
   );
@@ -52,6 +50,16 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
     e.preventDefault();
     if (salvando || (choques.length && !mesmoAssim)) return;
     setSalvando(true);
+    const telefone = f.telefone.trim();
+    let clientId = f.clienteId;
+    if (guardarNova) {
+      const nova = await d.gravar((b) => b.criar('clients', [{ name: f.cliente.trim(), phone: telefone, createdAt: new Date().toISOString() }]));
+      if (!nova) return setSalvando(false);
+      clientId = nova[0].id;
+      setF((x) => ({ ...x, clienteId: clientId })); // se o próximo passo falhar, não duplica a ficha
+    } else if (ficha && telefone && !mesmoNumero(telefone, ficha.phone)) {
+      if (!(await d.gravar((b) => b.salvar('clients', ficha.id, { phone: telefone })))) return setSalvando(false);
+    }
     const pairId = partes.length > 1 ? `par_${Date.now()}` : '';
     const itens = partes.map((p) => {
       const s = serv(p.servicoId);
@@ -60,12 +68,11 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
         professionalId: p.profId, professionalName: prof(p.profId).name,
         serviceId: s.id, serviceName: s.name,
         price: Number(p.preco || 0), extraPrice: Number(p.extra || 0), extraDescription: p.extraDesc.trim(), totalPrice: total(p),
-        clientName: f.cliente.trim(), clientPhone: f.telefone.trim(), notes: f.obs.trim(),
+        clientName: f.cliente.trim(), clientPhone: telefone, clientId, notes: f.obs.trim(),
         status: 'pending', reminderSent: false, staffNotified: false, pairId, createdAt: new Date().toISOString()
       };
     });
     const novos = await d.gravar((b) => b.criar('appointments', itens), partes.length > 1 ? 'Atendimento duplo salvo' : 'Atendimento salvo');
-    if (novos && clienteNova && f.guardar) await d.gravar((b) => b.criar('clients', [{ name: f.cliente.trim(), phone: f.telefone.trim(), createdAt: new Date().toISOString() }]));
     setSalvando(false);
     if (novos) { setSalvos(novos); aoSalvar(f.data); }
   };
@@ -89,10 +96,7 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
   return (
     <Janela titulo="Novo atendimento" aoFechar={aoFechar}>
       <form className="form" onSubmit={enviar}>
-        <Campo nome="Cliente"><input required list="lista-clientes" autoComplete="off" value={f.cliente} onChange={mudaCliente} placeholder="Nome da cliente" /></Campo>
-        <datalist id="lista-clientes">{clientes.map((c) => <option key={c.id} value={c.name} />)}</datalist>
-        <Campo nome="WhatsApp da cliente"><input type="tel" value={f.telefone} onChange={muda('telefone')} placeholder="17 99999-9999" /></Campo>
-        {clienteNova && <label className="check"><input type="checkbox" checked={f.guardar} onChange={muda('guardar')} />Guardar na lista de clientes</label>}
+        <EscolherCliente f={f} setF={setF} />
         <div className="dois">
           <Campo nome="Data"><input type="date" required value={f.data} onChange={muda('data')} /></Campo>
           <Campo nome="Horário"><select value={f.inicio} onChange={muda('inicio')}>{HORARIOS.map((h) => <option key={h}>{h}</option>)}</select></Campo>

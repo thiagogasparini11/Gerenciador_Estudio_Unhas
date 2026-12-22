@@ -1,4 +1,4 @@
-export const VERSAO = 'v5.0.0';
+export const VERSAO = 'v5.2.0';
 export const ESTUDIO = 'Inspire-se Nails Studio';
 
 // Grade da agenda
