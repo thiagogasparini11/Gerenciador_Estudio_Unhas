@@ -1,0 +1,5 @@
+.login{height:100%;background:var(--claro);display:grid;padding:24px 16px}
+.login>div{margin:auto;width:100%;max-width:400px;display:grid;gap:18px;text-align:center}
+.login .logo{font-size:46px;justify-self:center}.login .logo img{height:88px}
+.login form,.login .lista{text-align:left;background:var(--papel);border-radius:18px;padding:18px}
+.login .lista{padding:4px 18px}.login .lista button{width:100%;text-align:left}

@@ -1,0 +1,11 @@
+@import "../desempenho/desempenho.css";
+.fech{background:var(--blush);border-radius:18px;padding:18px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.fech>small{color:var(--tinta);margin-bottom:-6px}
+.fech .grande{font-size:34px;line-height:1.15;letter-spacing:-.02em}
+.fech>div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #23203f1f;padding-top:8px}
+.fech table{width:100%;border-collapse:collapse;font-size:13px;background:var(--papel);border-radius:12px;margin-top:4px;overflow:hidden}
+.fech th,.fech td{padding:8px 6px;text-align:right;white-space:nowrap;vertical-align:top}
+.fech th{color:var(--texto);font-weight:600}
+.fech th:first-child,.fech td:first-child{text-align:left;padding-left:12px;white-space:normal}
+.fech th:last-child,.fech td:last-child{padding-right:12px}
+.fech td{border-top:1px solid var(--linha)}
