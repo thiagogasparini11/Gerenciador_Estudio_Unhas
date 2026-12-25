@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { CircleAlert, MessageSquarePlus, X } from 'lucide-react';
 import { useDados } from '../../base/Dados.jsx';
 import { dataCurta, diaSemana, hojeISO, isoDe, somarDias } from '../../base/datas.js';
 import { pode } from '../../base/permissoes.js';
 import { DIAS_ENTRE_COMPRAS, qtdTexto, resumoCompra } from '../../regras/estoque.js';
 import { msgCompra } from '../../regras/mensagens.js';
-import { Campo, Janela, Zap } from '../../componentes/index.jsx';
+import { Caixa, Campo, Janela, Zap } from '../../componentes/index.jsx';
 import { movimento } from './acoes.js';
 
 export default function Compras() {
@@ -30,13 +30,11 @@ export default function Compras() {
         {compra && <Campo nome={c.data ? 'Mudar a data' : 'Escolher a data'}><input type="date" value={c.data} onChange={(e) => e.target.value && gravar((b) => b.salvar('settings', 'estoque', { proximaCompra: e.target.value }), 'Data da compra salva')} /></Campo>}
       </div>
 
-      <form className="form" onSubmit={pedir}>
-        <Campo nome="Falta alguma coisa que não está no estoque?"><input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: esmalte roxo" /></Campo>
-        <button className="bt" disabled={!texto.trim()}>Pedir</button>
-      </form>
-
-      <section><h2>Pedidos da equipe</h2>
-        {!c.pedidos.length && <p className="leve">Nenhum pedido por enquanto.</p>}
+      <Caixa titulo="Pedidos da equipe" detalhe="O que falta e não está no estoque" Icone={MessageSquarePlus} qtd={c.pedidos.length}>
+        <form className="linha" onSubmit={pedir}>
+          <input className="busca cresce" aria-label="O que está faltando" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: esmalte roxo" />
+          <button className="bt forte" disabled={!texto.trim()}>Pedir</button>
+        </form>
         <div className="lista">
           {c.pedidos.map((p) => (
             <div className="linha" key={p.id}><span className="cresce"><b>{p.text}</b><br /><small>{p.userName}, {dataCurta(isoDe(new Date(p.at)))}</small></span>
@@ -47,16 +45,16 @@ export default function Compras() {
             </div>
           ))}
         </div>
-      </section>
+      </Caixa>
 
-      <section><h2>Estoque acabando</h2>
+      <Caixa titulo="Estoque acabando" Icone={CircleAlert} tom="pending" qtd={c.itens.length}>
         {!c.itens.length && <p className="leve">Nada acabando. O que chegar na quantidade de aviso entra aqui sozinho.</p>}
         <div className="lista">
           {c.itens.map((i) => (
-            <div className="linha" key={i.id}><span className="cresce"><b>{i.name}</b><br /><small>{i.quantity > 0 ? `Só tem ${qtdTexto(i.quantity, i.unit)}` : 'Acabou'}</small></span><span>Comprar <b>{i.comprar}</b></span></div>
+            <div className="linha" key={i.id}><span className="cresce"><b>{i.name}</b><br /><small>{i.quantity > 0 ? `Só tem ${qtdTexto(i.quantity, i.unit)}` : 'Acabou'}</small></span><span className="comprar">Comprar <b className="num">{i.comprar}</b></span></div>
           ))}
         </div>
-      </section>
+      </Caixa>
 
       {c.total > 0 && (
         <div className="acoes">

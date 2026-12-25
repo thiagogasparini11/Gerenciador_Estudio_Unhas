@@ -7,7 +7,7 @@ service cloud.firestore {
   match /databases/{db}/documents {
     match /artifacts/inspirese-estudio/public/data {
 
-      function emailDoGerente() { return 'COLOQUE-SEU-EMAIL-AQUI'; }
+      function emailDoGerente() { return 'thiago@sejah3c.com'; }
 
       function meuAcesso() { return /databases/$(db)/documents/artifacts/inspirese-estudio/public/data/acessos/$(request.auth.uid); }
       function equipe() { return request.auth != null && exists(meuAcesso()); }
@@ -49,22 +49,29 @@ service cloud.firestore {
       match /blocks/{id} {
         allow read: if equipe();
         allow write: if coordena();
-        allow create: if equipe() && request.resource.data.professionalId == quem();
-        allow delete: if equipe() && resource.data.professionalId == quem();
+        allow create, delete: if equipe();
       }
 
-      // Cada profissional mexe no que é dela. No atendimento duplo, pode marcar,
-      // confirmar e remarcar o lado da colega, mas não mudar valor nem concluir.
+      // Toda a equipe marca, confirma, remarca e cancela na agenda de todas.
+      // Valor e conclusão, só a própria profissional e a gestão.
       match /appointments/{id} {
         allow read: if equipe();
         allow write: if coordena();
         allow create: if equipe() && request.resource.data.professionalId == quem();
-        allow create: if equipe() && request.resource.data.pairId != '' && request.resource.data.status == 'pending';
+        allow create: if equipe() && request.resource.data.status == 'pending';
         allow update: if equipe() && resource.data.professionalId == quem() && request.resource.data.professionalId == quem();
-        allow update: if equipe() && resource.data.pairId != '' && resource.data.status != 'completed' && request.resource.data.status != 'completed'
-          && mudou().hasOnly(['status', 'reminderSent', 'staffNotified', 'date', 'startTime', 'endTime']);
+        allow update: if equipe() && resource.data.get('status', 'pending') != 'completed' && request.resource.data.get('status', 'pending') != 'completed'
+          && mudou().hasOnly(['status', 'reminderSent', 'staffNotified', 'date', 'startTime', 'endTime', 'professionalId', 'professionalName']);
         allow delete: if equipe() && resource.data.professionalId == quem();
         allow delete: if equipe() && resource.data.pairId != '' && resource.data.status != 'completed';
+      }
+
+      // Histórico da agenda: cada uma registra em seu próprio nome e ninguém apaga.
+      // A gestão e o agendamento leem e anotam o contato com a cliente.
+      match /history/{id} {
+        allow read: if coordena();
+        allow create: if equipe() && request.resource.data.userId == quem();
+        allow update: if coordena() && mudou().hasOnly(['motivo', 'contatoPor', 'contatoEm']);
       }
 
       match /stockItems/{id} {

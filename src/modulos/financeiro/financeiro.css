@@ -9,3 +9,9 @@
 .fech th:first-child,.fech td:first-child{text-align:left;padding-left:10px;white-space:normal}
 .fech th:last-child,.fech td:last-child{padding-right:10px}
 .fech td{border-top:1px solid var(--linha)}
+
+.fin-dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fin-dupla div{border-radius:14px;padding:12px 14px}.fin-dupla small{display:block;color:inherit}.fin-dupla b{font-size:20px;letter-spacing:-.02em}
+.caixa .dentro>.fin-dupla+.lista{margin:0}
+.caixa .fech{background:none;padding:0;border-radius:0}
+.caixa .fech table{background:#FAF4F2}

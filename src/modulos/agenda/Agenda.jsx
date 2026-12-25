@@ -1,122 +1,101 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, ChevronLeft, ChevronRight, ChevronRight as Seta, Check, Users2 } from 'lucide-react';
+// Cabeçalho da agenda (quem, quando, que visão) e troca entre Dia, Semana e Lista
+import React, { useState } from 'react';
+import { Ban, ChevronLeft, ChevronRight, History, Search, Users2 } from 'lucide-react';
 import { useDados } from '../../base/Dados.jsx';
-import { HORA_FIM, HORA_INICIO } from '../../base/config.js';
-import { dataDe, deMin, diaSemana, diasDaSemana, hojeISO, paraMin, somarDias } from '../../base/datas.js';
+import { dataCurta, dataDe, diaSemana, diasDaSemana, hojeISO, semanaDe, somarDias } from '../../base/datas.js';
 import { pode } from '../../base/permissoes.js';
-import { STATUS, statusDe } from '../../regras/index.js';
-import { Avatar } from '../../componentes/index.jsx';
+import { faltaContato } from '../../regras/historico.js';
+import { Avatar, Seg } from '../../componentes/index.jsx';
 import Detalhe from './Detalhe.jsx';
 import Bloqueio from './Bloqueio.jsx';
-import { emFaixas } from './faixas.js';
+import Historico from './Historico.jsx';
+import Busca from './Busca.jsx';
+import Dia from './Dia.jsx';
+import Semana from './Semana.jsx';
+import Lista from './Lista.jsx';
 import './agenda.css';
 
-const ALT = 34; // altura de cada meia hora
-const y = (min) => ((min - HORA_INICIO * 60) / 30) * ALT;
-const HORAS = Array.from({ length: HORA_FIM - HORA_INICIO + 1 }, (_, i) => HORA_INICIO + i);
+const VISOES = { dia: Dia, semana: Semana, lista: Lista };
+const CHAVE = 'inspirese_visao';
+const visaoSalva = () => { try { return VISOES[localStorage.getItem(CHAVE)] ? localStorage.getItem(CHAVE) : 'dia'; } catch { return 'dia'; } };
 
-export default function Agenda({ data, setData, abrirNovo, abrirAvisos }) {
-  const { profissionais, atendimentos, bloqueios, usuario } = useDados();
-  const [filtro, setFiltro] = useState(pode.atende(usuario) ? usuario.id : 'todas');
+export default function Agenda({ data, setData, abrirNovo, mostrarTodas }) {
+  const d = useDados();
+  const { profissionais, atendimentos, bloqueios, usuario } = d;
+  const [filtro, setFiltro] = useState(pode.atende(usuario) && !mostrarTodas ? usuario.id : 'todas');
+  const [visao, setVisao] = useState(mostrarTodas ? 'dia' : visaoSalva);
   const [aberto, setAberto] = useState(null);
   const [bloqueio, setBloqueio] = useState(null);
-  const grade = useRef();
-  const toque = useRef(null);
+  const [historico, setHistorico] = useState(false);
+  const [busca, setBusca] = useState(false);
+  const [toque, setToque] = useState(null);
   const hoje = hojeISO();
 
-  const doDia = useMemo(() => atendimentos.filter((a) => a.date === data), [atendimentos, data]);
-  const blDia = useMemo(() => bloqueios.filter((b) => b.date === data), [bloqueios, data]);
-  const colunas = profissionais.filter((p) => filtro === 'todas' || p.id === filtro);
-  const meus = atendimentos.filter((a) => a.date === hoje && a.professionalId === usuario.id && a.status !== 'completed').sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const trocarVisao = (v) => { setVisao(v); try { localStorage.setItem(CHAVE, v); } catch { /* sem armazenamento */ } };
 
-  // Abre a grade já no primeiro horário do dia
-  useEffect(() => {
-    const vis = doDia.filter((a) => filtro === 'todas' || a.professionalId === filtro);
-    const min = Math.min(9 * 60, ...vis.map((a) => paraMin(a.startTime)));
-    grade.current.scrollTop = y(min) - 12;
-  }, [data, filtro]);
+  const escolhida = profissionais.find((p) => p.id === filtro);
+  const colunas = escolhida ? [escolhida] : profissionais;
+  const semana = semanaDe(data);
+  const semContato = pode.verHistorico(usuario) ? faltaContato(d.colecao('history')).length : 0;
+  const Visao = VISOES[visao];
 
   const arrasto = {
-    onTouchStart: (e) => { toque.current = e.touches[0].clientX; },
+    onTouchStart: (e) => setToque(e.touches[0].clientX),
     onTouchEnd: (e) => {
-      const d = e.changedTouches[0].clientX - toque.current;
-      if (Math.abs(d) > 60) setData(somarDias(data, d > 0 ? -7 : 7));
+      const dist = e.changedTouches[0].clientX - toque;
+      if (Math.abs(dist) > 60) setData(somarDias(data, dist > 0 ? -7 : 7));
     }
   };
-  const tocarVazio = (e, p) => {
-    if (e.target !== e.currentTarget) return;
-    if (!pode.agendarParaTodas(usuario) && p.id !== usuario.id) return;
-    const min = Math.floor((e.nativeEvent.offsetY / ALT)) * 30 + HORA_INICIO * 60;
-    abrirNovo({ profId: p.id, inicio: deMin(min) });
-  };
-  const agora = new Date().getHours() * 60 + new Date().getMinutes();
 
   return (
     <div className="agenda">
-      <div className="stories">
-        <button aria-pressed={filtro === 'todas'} onClick={() => setFiltro('todas')}>
-          <span className="anel"><span className="avatar todas"><Users2 size={24} /></span></span>Todas
-        </button>
-        {profissionais.map((p) => (
-          <button key={p.id} aria-pressed={filtro === p.id} onClick={() => setFiltro(p.id)}>
-            <span className="anel"><Avatar p={p} t={54} /></span>{p.name}
-          </button>
-        ))}
-      </div>
-
-      {meus.length > 0 && data === hoje && (
-        <button className="lembrete" onClick={abrirAvisos}>
-          <span>Hoje você ainda tem <b>{meus.length} {meus.length === 1 ? 'atendimento' : 'atendimentos'}</b>. Próximo às {meus[0].startTime}</span><Seta size={18} />
-        </button>
+      {escolhida ? (
+        <div className="escolhida">
+          <Avatar p={escolhida} t={38} />
+          <h2>{escolhida.name}</h2>
+          <button className="bt curto" onClick={() => setFiltro('todas')}><Users2 size={18} />Ver todas</button>
+        </div>
+      ) : visao !== 'dia' && ( // no Dia, os nomes já estão em cima das colunas
+        <div className="trocar-prof">
+          {profissionais.map((p) => <button key={p.id} title={`Ver só ${p.name}`} onClick={() => setFiltro(p.id)}><Avatar p={p} t={28} /><span>{p.name}</span></button>)}
+        </div>
       )}
 
       <div className="mes">
-        <h2>{dataDe(data).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
-        {data !== hoje && <button className="bt curto" onClick={() => setData(hoje)}>Hoje</button>}
-        <button className="icone" aria-label="Bloquear horário" title="Bloquear horário" onClick={() => setBloqueio({ data })}><Ban size={21} /></button>
         <button className="icone" aria-label="Semana anterior" onClick={() => setData(somarDias(data, -7))}><ChevronLeft /></button>
+        <h2>{visao === 'dia' ? dataDe(data).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${dataCurta(semana.inicio)} a ${dataCurta(semana.fim)}`}</h2>
         <button className="icone" aria-label="Próxima semana" onClick={() => setData(somarDias(data, 7))}><ChevronRight /></button>
-      </div>
-      <div className="semana" {...arrasto}>
-        {diasDaSemana(data).map((iso) => (
-          <button key={iso} aria-pressed={iso === data} className={iso === hoje ? 'hoje' : ''} onClick={() => setData(iso)} aria-label={`${diaSemana(iso)} ${iso.slice(8)}`}>
-            <small>{diaSemana(iso, 'short')}</small><b>{Number(iso.slice(8))}</b>
+        <i />
+        <button className="icone" aria-label="Pesquisar cliente" title="Pesquisar cliente" onClick={() => setBusca(true)}><Search size={21} /></button>
+        <button className="icone" aria-label="Bloquear horário" title="Bloquear horário" onClick={() => setBloqueio({ data, profId: escolhida?.id })}><Ban size={21} /></button>
+        {pode.verHistorico(usuario) && (
+          <button className="icone" aria-label={`Histórico da agenda, ${semContato} cancelamentos sem contato`} title="Histórico da agenda" onClick={() => setHistorico(true)}>
+            <History size={21} />{semContato > 0 && <span className="bolha">{semContato}</span>}
           </button>
-        ))}
+        )}
       </div>
-
-      <div className="grade" ref={grade}>
-        <div className={`folha ${colunas.length > 1 ? 'varias' : ''}`}>
-          <div className="horas" style={{ height: y(HORA_FIM * 60 + 60) }}>
-            {HORAS.map((h) => <span key={h} style={{ top: y(h * 60) }}>{h}h</span>)}
-          </div>
-          {colunas.map((p) => (
-            <div className="coluna" key={p.id}>
-              {colunas.length > 1 && <div className="nome">{p.name}</div>}
-              <div className="pista" style={{ height: y(HORA_FIM * 60 + 60), backgroundSize: `100% ${ALT * 2}px` }} onClick={(e) => tocarVazio(e, p)}>
-                {blDia.filter((b) => b.professionalId === p.id).map((b) => (
-                  <button key={b.id} className="cartao bloqueado" style={{ top: y(paraMin(b.startTime)), height: Math.max(22, y(paraMin(b.endTime)) - y(paraMin(b.startTime)) - 2), left: 2, right: 2 }} onClick={() => setBloqueio(b)}>
-                    {b.reason}
-                  </button>
-                ))}
-                {emFaixas(doDia.filter((a) => a.professionalId === p.id)).map(({ a, i, n }) => (
-                  <button key={a.id} className={`cartao ${statusDe(a)}`} onClick={() => setAberto(a.id)}
-                    aria-label={`${a.startTime}, ${a.clientName}, ${a.serviceName}, ${STATUS[statusDe(a)]}`}
-                    style={{ top: y(paraMin(a.startTime)), height: Math.max(30, (Number(a.duration || 60) / 30) * ALT - 2), left: `calc(${(i / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` }}>
-                    <b>{a.clientName}</b>
-                    <span className="num">{a.startTime} às {a.endTime}</span>
-                    <span>{a.serviceName}</span>
-                    <em>{a.status === 'completed' && <Check size={14} />}{(a.pairId || a.isDoublePair) && <Users2 size={14} />}</em>
-                  </button>
-                ))}
-                {data === hoje && agora >= HORA_INICIO * 60 && agora < HORA_FIM * 60 + 60 && <i className="agora" style={{ top: y(agora) }} />}
-              </div>
-            </div>
+      <div className="visoes">
+        <Seg valor={visao} aoMudar={trocarVisao} opcoes={[['dia', 'Dia'], ['semana', 'Semana'], ['lista', 'Lista']]} />
+        <button className="ir-hoje" disabled={data === hoje} onClick={() => setData(hoje)}>Hoje</button>
+      </div>
+      {visao === 'dia' && (
+        <div className="semana" {...arrasto}>
+          {diasDaSemana(data).map((iso) => (
+            <button key={iso} aria-pressed={iso === data} className={iso === hoje ? 'hoje' : ''} onClick={() => setData(iso)} aria-label={`${diaSemana(iso)} ${iso.slice(8)}`}>
+              <small>{diaSemana(iso, 'short')}</small><b>{Number(iso.slice(8))}</b>
+            </button>
           ))}
         </div>
-      </div>
+      )}
+
+      <Visao data={data} colunas={colunas} atendimentos={atendimentos} bloqueios={bloqueios} abrirNovo={abrirNovo}
+        abrir={setAberto} abrirBloqueio={setBloqueio} escolher={setFiltro} verDia={(iso) => { setData(iso); setVisao('dia'); }} />
+
       {aberto && <Detalhe id={aberto} aoFechar={() => setAberto(null)} />}
       {bloqueio && <Bloqueio inicial={bloqueio} aoFechar={() => setBloqueio(null)} />}
+      {busca && <Busca aoFechar={() => setBusca(false)} agendar={(c) => { setBusca(false); abrirNovo({ data: data < hoje ? hoje : data, cliente: c }); }}
+        verDia={(iso) => { setBusca(false); setData(iso); setVisao('dia'); setFiltro('todas'); }} />}
+      {historico && <Historico aoFechar={() => setHistorico(false)} />}
     </div>
   );
 }

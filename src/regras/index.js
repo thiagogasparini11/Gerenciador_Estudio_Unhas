@@ -31,7 +31,7 @@ export function conflitos({ profId, data, inicio, duracao, ignorar = [] }, atend
       .map((x) => `${x.clientName}, ${x.startTime} às ${fimDe(x.startTime, x.duration)}`),
     ...bloqueios
       .filter((x) => x.professionalId === profId && x.date === data && bate(paraMin(x.startTime), paraMin(x.endTime)))
-      .map((x) => `Bloqueado (${x.reason}), ${x.startTime} às ${x.endTime}`)
+      .map((x) => `Bloqueado (${x.reason}), ${x.diaInteiro ? 'dia todo' : `${x.startTime} às ${x.endTime}`}`)
   ];
 }
 

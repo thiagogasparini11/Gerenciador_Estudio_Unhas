@@ -7,6 +7,7 @@ import { Avatar, Janela, Logo } from './componentes/index.jsx';
 import Login, { PrimeiroAcesso } from './modulos/login/Login.jsx';
 import NovoAtendimento from './modulos/agenda/NovoAtendimento.jsx';
 import Notificacoes from './modulos/notificacoes/Notificacoes.jsx';
+import AvisoConcluir from './modulos/hoje/AvisoConcluir.jsx';
 import { contarPendencias } from './modulos/notificacoes/contar.js';
 import Conta from './modulos/equipe/Conta.jsx';
 
@@ -31,17 +32,21 @@ export default function App() {
 
 function Sistema() {
   const d = useDados();
-  const [aba, setAba] = useState('agenda');
+  const [aba, setAba] = useState('hoje');
+  const [mostrarTodas, setMostrarTodas] = useState(false); // abriu a agenda a partir de uma cliente
   const [data, setData] = useState(hojeISO());
   const [novo, setNovo] = useState(null);
   const [janela, setJanela] = useState(null);
   const modulos = MODULOS.filter((m) => m.ve(d.usuario));
   const { Tela } = modulos.find((m) => m.id === aba) || modulos[0];
+  // Troca de tela. Com um dia, abre a agenda naquele dia com todas as profissionais.
+  const irPara = (id, dia) => { if (dia) setData(dia); setMostrarTodas(!!dia); setAba(id); };
+  const meio = Math.floor(modulos.length / 2); // o + fica no centro
   const pendencias = contarPendencias(d);
   const abrirNovo = (inicial = {}) => setNovo({ data, ...inicial });
 
   const item = (m) => (
-    <button key={m.id} aria-label={m.nome} className={m.alerta?.(d) ? 'com-ponto' : ''} title={m.nome} aria-current={aba === m.id ? 'page' : undefined} onClick={() => setAba(m.id)}>
+    <button key={m.id} aria-label={m.nome} className={m.alerta?.(d) ? 'com-ponto' : ''} title={m.nome} aria-current={aba === m.id ? 'page' : undefined} onClick={() => irPara(m.id)}>
       <m.Icone size={27} />
     </button>
   );
@@ -56,15 +61,16 @@ function Sistema() {
         <button className="icone" aria-label="Minha conta" onClick={() => setJanela('conta')}><Avatar p={d.usuario} t={32} /></button>
       </header>
       <main className="tela" key={aba}>
-        <Tela data={data} setData={setData} abrirNovo={abrirNovo} abrirAvisos={() => setJanela('avisos')} />
+        <Tela data={data} setData={setData} abrirNovo={abrirNovo} mostrarTodas={mostrarTodas} irPara={irPara} />
       </main>
+      {aba !== 'hoje' && <AvisoConcluir />}
       <nav className="barra">
-        {modulos.slice(0, 2).map(item)}
+        {modulos.slice(0, meio).map(item)}
         <button className="mais" aria-label="Novo atendimento" title="Novo atendimento" onClick={() => abrirNovo()}><Plus /></button>
-        {modulos.slice(2).map(item)}
+        {modulos.slice(meio).map(item)}
       </nav>
       {novo && <NovoAtendimento inicial={novo} aoFechar={() => setNovo(null)} aoSalvar={(dia) => { setData(dia); setAba('agenda'); }} />}
-      {janela === 'avisos' && <Notificacoes aoFechar={() => setJanela(null)} irPara={(id) => { setAba(id); setJanela(null); }} />}
+      {janela === 'avisos' && <Notificacoes aoFechar={() => setJanela(null)} irPara={(id) => { irPara(id); setJanela(null); }} />}
       {janela === 'conta' && <Conta aoFechar={() => setJanela(null)} />}
     </div>
   );

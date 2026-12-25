@@ -1,9 +1,11 @@
-export const VERSAO = 'v5.2.0';
+export const VERSAO = 'v5.3.0';
 export const ESTUDIO = 'Inspire-se Nails Studio';
 
-// Grade da agenda
-export const HORA_INICIO = 5;
-export const HORA_FIM = 22;
+// O que a agenda mostra: das 6h às 19h
+export const HORA_INICIO = 6;
+export const HORA_FIM = 19;
+// Até que horas dá para marcar pelo formulário
+export const HORA_LIMITE = 22;
 
 export const firebaseConfig = {
   apiKey: 'AIzaSyBGXZZU6CUIISP3PQ440B7PuGy6KcohVsQ',

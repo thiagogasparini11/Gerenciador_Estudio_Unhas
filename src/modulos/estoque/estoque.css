@@ -10,3 +10,6 @@
 .proxima{background:var(--blush);border-radius:18px;padding:16px 18px;display:grid;gap:2px}
 .proxima b{font-size:23px;line-height:1.2}
 .proxima .campo{margin-top:10px;color:var(--tinta)}
+.caixa .lista:empty{display:none}
+.caixa form.linha{gap:8px}.caixa form.linha+.lista{border-top:1px solid var(--linha);margin-top:2px}
+.comprar{background:var(--pend-f);color:var(--pend);border-radius:10px;padding:7px 11px;font-size:14px}

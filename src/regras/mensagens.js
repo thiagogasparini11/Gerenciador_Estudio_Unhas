@@ -13,6 +13,11 @@ export const msgCliente = (grupo) => {
     grupo.map((x) => `💅 ${x.serviceName} com ${x.professionalName}`).join('\n') +
     `\n\nEstá tudo certo para você?`;
 };
+export const msgCancelamento = (h) =>
+  `Olá, ${h.clientName}! 💖\nAqui é do *${ESTUDIO}*. Vi que seu horário de ${dataBR(h.date)} às ${h.startTime} (${h.serviceName}) foi desmarcado.\n\n` +
+  `Aconteceu alguma coisa? Se quiser, encontro outro horário para você.`;
+export const msgSaudade = (c) =>
+  `Olá, ${c.name}! 💖\nAqui é do *${ESTUDIO}*. Faz um tempinho que você não aparece, e estamos com saudade.\n\nQuer que eu veja um horário para você?`;
 export const msgNovoAtendimento = (a, grupo) => {
   const par = grupo.find((x) => x.id !== a.id);
   return `Oi, ${a.professionalName}! Você tem cliente ${quando(a.date)} às *${a.startTime}*:\n\n` +

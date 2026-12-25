@@ -1,6 +1,7 @@
 // O que já está marcado para os próximos dias
 import React from 'react';
 import { reais } from '../../base/dinheiro.js';
+import { Caixa } from '../../componentes/index.jsx';
 import { expectativaDe } from './calculos.js';
 import Faturamento from './Faturamento.jsx';
 
@@ -8,8 +9,7 @@ import Faturamento from './Faturamento.jsx';
 export default function Expectativa({ prof, lista, valores, comLiquido }) {
   const e = expectativaDe(prof, lista);
   return (
-    <section className="expect">
-      <div><h2>Próximas semanas</h2><small>Conta só o que já está marcado. Muda a cada novo agendamento.</small></div>
+    <Caixa titulo="Próximas semanas" detalhe="Só o que já está marcado">
       <div className="cartoes">
         {e.cartoes.map((c) => (
           <div key={c.nome}>
@@ -20,6 +20,6 @@ export default function Expectativa({ prof, lista, valores, comLiquido }) {
         ))}
       </div>
       {valores && e.total > 0 && <><h3>{comLiquido ? 'Seus ganhos esperados por semana' : 'Faturamento esperado por semana'}</h3><Faturamento dados={e.semanas.map((s) => ({ ...s, valor: comLiquido ? s.liquido : s.bruto }))} previsto /><small>A primeira é esta semana e soma o que já foi concluído com o que ainda falta.</small></>}
-    </section>
+    </Caixa>
   );
 }

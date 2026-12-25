@@ -8,6 +8,7 @@ export function leitura(nome, id) {
   const gestao = id === 'thiago' || id === 'yasmine';
   if (nome === 'acessos') return gestao ? {} : null;
   if (nome === 'payments') return gestao ? {} : id === 'larissa' ? null : { soDe: id };
+  if (nome === 'history') return gestao || id === 'larissa' ? { recentes: 300 } : null;
   if (nome === 'stockMoves') return { recentes: 200 };
   return {};
 }
@@ -19,6 +20,10 @@ export const pode = {
   verValores: (u) => !ehRecepcao(u), // no desempenho
   gerirCadastros: (u) => ehGerente(u) || ehDona(u),
   registrarCompra: (u) => ehGerente(u) || ehDona(u) || ehRecepcao(u),
-  agendarParaTodas: (u) => ehGerente(u) || ehDona(u) || ehRecepcao(u),
-  editar: (u, at) => ehGerente(u) || ehDona(u) || ehRecepcao(u) || at.professionalId === u.id
+  verHistorico: (u) => ehGerente(u) || ehDona(u) || ehRecepcao(u),
+  // Toda a equipe mexe na agenda de todas. Só muda como o formulário abre:
+  // para as profissionais, o nome já vem fechado, com a opção de trocar.
+  escolheProfissional: (u) => ehGerente(u) || ehDona(u) || ehRecepcao(u),
+  // Valor, conclusão e reabertura mexem no faturamento: só a própria e a gestão
+  mexerNoValor: (u, at) => ehGerente(u) || ehDona(u) || ehRecepcao(u) || at.professionalId === u.id
 };
