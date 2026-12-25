@@ -7,7 +7,7 @@ service cloud.firestore {
   match /databases/{db}/documents {
     match /artifacts/inspirese-estudio/public/data {
 
-      function emailDoGerente() { return 'COLOQUE-SEU-EMAIL-AQUI'; }
+      function emailDoGerente() { return 'thiago@sejah3c.com'; }
 
       function meuAcesso() { return /databases/$(db)/documents/artifacts/inspirese-estudio/public/data/acessos/$(request.auth.uid); }
       function equipe() { return request.auth != null && exists(meuAcesso()); }
