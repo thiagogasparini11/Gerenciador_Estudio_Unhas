@@ -9,7 +9,7 @@ import { montarServicos } from '../regras/servicos.js';
 const Ctx = createContext(null);
 export const useDados = () => useContext(Ctx);
 
-const COLECOES = ['staff', 'clients', 'appointments', 'blocks', 'services', 'settings', 'stockItems', 'stockMoves', 'stockRequests', 'payments', 'acessos'];
+const COLECOES = ['staff', 'clients', 'appointments', 'blocks', 'services', 'settings', 'stockItems', 'stockMoves', 'stockRequests', 'payments', 'acessos', 'history'];
 const lerLocal = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const gravarLocal = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* sem armazenamento */ } };
 

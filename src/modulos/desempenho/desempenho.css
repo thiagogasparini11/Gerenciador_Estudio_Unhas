@@ -14,7 +14,6 @@
 .fat b{white-space:nowrap;letter-spacing:-.02em}
 .fat small,.colunas small{white-space:pre-line;text-align:center;line-height:1.25}
 .fat .atual{color:var(--tinta);font-weight:700}
-.titulo small{display:block}
 @media(max-width:380px){.fat b{font-size:12px}}
 .torre{position:relative;width:100%;max-width:60px;height:120px;margin:6px 0 3px;border-bottom:1px solid var(--linha)}
 .torre i{position:absolute;bottom:0;left:0;right:0;border-radius:6px 6px 0 0;background:var(--rosa)}
@@ -28,7 +27,14 @@
 .nomes button{display:flex;align-items:center;gap:10px;min-height:46px;text-align:left;padding:4px 8px;border-radius:10px;font-size:14px}
 .nomes [aria-pressed=true]{background:var(--claro)}
 .nomes i{width:13px;height:13px;border-radius:4px;flex:none}.nomes span{flex:1}.nomes small{display:block}
-.expect small{display:block}
 .cartoes{border:1px solid var(--linha);border-radius:16px;padding:0 14px}
 .cartoes>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--linha)}
 .cartoes>div:last-child{border:0}.cartoes .dir{text-align:right;flex:none}.cartoes strong{color:var(--tinta)}
+.cartoes small{display:block}
+.caixa .cartoes{border:0;border-radius:0;padding:0;margin:-12px 0 0}
+.caixa .fat{margin:0 -8px}.caixa .fat b{font-size:12px;letter-spacing:-.03em}
+.caixa .nomes button{padding:4px 0}
+.com-caixas .pagto{background:var(--papel);border-color:#E6D9D6}
+.com-caixas .pagto.informado{background:var(--feito-f)}.com-caixas .pagto.conferido{background:var(--ok-f)}
+.com-caixas .tres div{border:1px solid #0000000f}
+.caixa .ocupacao{border-spacing:2px}.caixa .ocupacao td{font-size:12px;letter-spacing:-.02em}.caixa .ocupacao th:first-child{width:60px}

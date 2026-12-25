@@ -73,3 +73,13 @@ export function Navegador({ titulo, detalhe, aoMover }) {
 }
 
 export const Campo = ({ nome, children }) => <label className="campo">{nome}{children}</label>;
+
+// Caixa de um assunto. A faixa do título leva a cor do tom: pending, confirmed, completed ou perigo.
+export function Caixa({ titulo, detalhe, qtd, tom = '', Icone, children }) {
+  return (
+    <section className={`caixa ${tom}`}>
+      <header>{Icone && <Icone size={21} />}<div><h2>{titulo}</h2>{detalhe && <small>{detalhe}</small>}</div>{qtd > 0 && <b className="num">{qtd}</b>}</header>
+      <div className="dentro">{children}</div>
+    </section>
+  );
+}

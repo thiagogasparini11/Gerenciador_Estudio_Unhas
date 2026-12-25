@@ -4,7 +4,7 @@ import { dataBR, noPeriodo, periodoDe } from '../../base/datas.js';
 import { centavos, reais } from '../../base/dinheiro.js';
 import { pode } from '../../base/permissoes.js';
 import { valorDe } from '../../regras/index.js';
-import { Avatar, Navegador, Seg } from '../../componentes/index.jsx';
+import { Avatar, Caixa, Navegador, Seg } from '../../componentes/index.jsx';
 import { Colunas } from '../../componentes/graficos.jsx';
 import Fechamento from '../financeiro/Fechamento.jsx';
 import Expectativa from './Expectativa.jsx';
@@ -41,7 +41,7 @@ export default function Desempenho() {
   const expectativa = desloc >= 0 && <Expectativa prof={prof} lista={base} valores={valores} comLiquido={comRepasse} />;
 
   return (
-    <div className="pagina">
+    <div className="pagina com-caixas">
       {equipe && propria && <Seg valor={visao} aoMudar={setVisao} opcoes={[['meu', 'Meu'], ['estudio', 'Estúdio']]} />}
       <div>
         <Seg valor={modo} aoMudar={(m) => { setModo(m); setDesloc(0); }} opcoes={[['semana', 'Semana'], ['mes', 'Mês'], ['tri', 'Trimestre']]} />
@@ -62,7 +62,7 @@ export default function Desempenho() {
       {visao === 'estudio' && modo === 'semana' && <Ocupacao inicio={p.inicio} />}
 
       {visao === 'estudio' && (
-        <section><h2>Por profissional</h2>
+        <Caixa titulo="Por profissional">
           <div className="lista">
             {profissionais.map((x) => {
               const todos = doPeriodo.filter((a) => a.professionalId === x.id);
@@ -75,17 +75,17 @@ export default function Desempenho() {
               );
             })}
           </div>
-        </section>
+        </Caixa>
       )}
 
-      <section><div className="titulo"><h2>{!valores ? 'Atendimentos concluídos' : visao === 'meu' ? 'Seus ganhos' : 'Total concluído'}</h2><small>Comparação com {{ semana: 'as últimas semanas', mes: 'os últimos meses', tri: 'os últimos trimestres' }[modo]}</small></div>
+      <Caixa titulo={!valores ? 'Atendimentos concluídos' : visao === 'meu' ? 'Seus ganhos' : 'Total concluído'} detalhe={`Comparação com ${{ semana: 'as últimas semanas', mes: 'os últimos meses', tri: 'os últimos trimestres' }[modo]}`}>
         {valores
           ? <Faturamento dados={historico.map((h) => ({ ...h, valor: visao === 'meu' ? h.liquido : h.bruto }))} />
           : <Colunas dados={historico.map((h) => ({ nome: h.nome, valor: h.qtd }))} texto={String} />}
-      </section>
-      <section><h2>Serviços mais feitos</h2>
+      </Caixa>
+      <Caixa titulo="Serviços mais feitos">
         {servicos.length ? <Pizza key={p.inicio + visao} dados={servicos} valores={valores} /> : <p className="vazio">Nenhum atendimento concluído neste período.</p>}
-      </section>
+      </Caixa>
       {expectativa}
     </div>
   );

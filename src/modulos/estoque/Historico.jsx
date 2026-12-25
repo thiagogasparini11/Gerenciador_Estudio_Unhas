@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDados } from '../../base/Dados.jsx';
 import { dataCurta, diaSemana, hojeISO, isoDe } from '../../base/datas.js';
-import { Avatar } from '../../componentes/index.jsx';
+import { Avatar, Caixa } from '../../componentes/index.jsx';
 
 const VERBO = { saida: 'retirou', entrada: 'adicionou', compra: 'comprou', contagem: 'contou' };
 const hora = (at) => new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -24,6 +24,6 @@ export default function Historico() {
   if (!lista.length) return <p className="vazio">Quando alguém retirar ou adicionar um item, aparece aqui.</p>;
   const dia = (m) => isoDe(new Date(m.at));
   return [...new Set(lista.map(dia))].map((d) => (
-    <section key={d}><h3>{d === hojeISO() ? 'Hoje' : `${diaSemana(d)}, ${dataCurta(d)}`}</h3><Movimentos lista={lista.filter((m) => dia(m) === d)} /></section>
+    <Caixa key={d} titulo={d === hojeISO() ? 'Hoje' : `${diaSemana(d)}, ${dataCurta(d)}`}><Movimentos lista={lista.filter((m) => dia(m) === d)} /></Caixa>
   ));
 }

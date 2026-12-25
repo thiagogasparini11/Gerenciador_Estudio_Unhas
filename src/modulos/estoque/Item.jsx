@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { useDados } from '../../base/Dados.jsx';
 import { qtdTexto, SITUACAO, situacaoDe } from '../../regras/estoque.js';
-import { Campo, Janela } from '../../componentes/index.jsx';
+import { Caixa, Campo, Janela } from '../../componentes/index.jsx';
 import { movimentar, movimento } from './acoes.js';
 import FormItem from './FormItem.jsx';
 import { Movimentos } from './Historico.jsx';
@@ -61,7 +61,7 @@ export default function Item({ id, aoFechar }) {
         {!contar && <button className="bt curto" onClick={() => setContar(true)}>Corrigir contagem</button>}
         <button className="bt curto" onClick={() => setEditar(true)}>Editar item</button>
       </div>
-      {meus.length > 0 && <section><h3>Últimas movimentações</h3><Movimentos lista={meus.slice(0, 8)} semNome /></section>}
+      {meus.length > 0 && <Caixa titulo="Últimas movimentações"><Movimentos lista={meus.slice(0, 8)} semNome /></Caixa>}
     </Janela>
   );
 }

@@ -18,7 +18,7 @@ export const conta = {
   criarAcesso: async (staffId, email) => { await banco.criar('acessos', [{ staffId, email, provisoria: true }]); }
 };
 
-const nomes = ['Ana Paula Reis', 'Beatriz Moura', 'Camila Duarte', 'Débora Lins', 'Elaine Prado', 'Fernanda Sá', 'Helena Costa', 'Isabela Nunes', 'Juliana Alves', 'Karina Melo', 'Letícia Braga', 'Mariana Rocha', 'Natália Dias', 'Patrícia Gomes', 'Renata Lima', 'Sabrina Teles'];
+const nomes = ['Ana Paula Reis', 'Beatriz Moura', 'Camila Duarte', 'Débora Lins', 'Elaine Prado', 'Fernanda Sá', 'Helena Costa', 'Isabela Nunes', 'Juliana Alves', 'Karina Melo', 'Letícia Braga', 'Mariana Rocha', 'Natália Dias', 'Patrícia Gomes', 'Renata Lima', 'Sabrina Teles', 'Tatiane Freitas', 'Vanessa Prado'];
 const clients = nomes.map((name, i) => ({ id: `c${i}`, name, phone: `17 00000-00${String(i + 10)}` }));
 
 function gerar() {
@@ -55,11 +55,15 @@ function gerar() {
         const h = `${String(Math.floor(t / 60)).padStart(2, '0')}:${t % 60 ? '30' : '00'}`;
         const duploAmanha = dia === somarDias(hoje, 1) && (p.id === 'daiane' || p.id === 'danielle') && t < 15.5 * 60 && t + serv.duration > 14 * 60;
         const almoco = p.id === 'gabriela' && t < 780 && t + serv.duration > 720;
-        if (!duploAmanha && !almoco && sorte(10) < (longe ? 3 : 7)) add(p, dia, h, serv, clients[sorte(clients.length)]);
+        if (!duploAmanha && !almoco && sorte(10) < (longe ? 3 : 7)) add(p, dia, h, serv, clients[sorte(16)]);
         t += serv.duration + 30 * sorte(2);
       }
     });
   }
+  // O último que terminou hoje fica sem concluir, para mostrar o lembrete
+  equipe.forEach((p) => { const u = lista.filter((a) => a.professionalId === p.id && a.date === hoje && a.status === 'completed').pop(); if (u) u.status = 'confirmed'; });
+  // Duas clientes que não vêm há um tempo
+  [[16, 47], [17, 95]].forEach(([c, dias]) => [0, 21, 45].forEach((mais) => add(equipe[c - 16], somarDias(hoje, -dias - mais), '10:00', por('mao_esmaltacao_gel'), clients[c])));
   // Atendimento duplo de amanhã às 14h: Daiane nos pés, Danielle nas mãos
   const am = somarDias(hoje, 1), cli = clients[6];
   add(equipe.find((p) => p.id === 'daiane'), am, '14:00', por('pe_esmaltacao_gel'), cli, { pairId: 'par_demo', status: 'pending' });
@@ -103,6 +107,12 @@ const dados = {
 };
 Object.assign(dados, estoqueDemo(), { payments: pagamentosDemo() });
 dados.acessos = montarEquipe().map((p) => ({ id: `u_${p.id}`, staffId: p.id, email: `${p.id}@exemplo.com`, provisoria: false }));
+const ha = (h) => new Date(Date.now() - h * 36e5).toISOString();
+dados.history = [
+  { id: 'h1', at: ha(1), acao: 'cancelou', userId: 'daiane', userName: 'Daiane', professionalId: 'daiane', professionalName: 'Daiane', clientName: 'Beatriz Moura', clientPhone: '17 00000-0011', serviceName: 'Manutenção', date: somarDias(hojeISO(), 1), startTime: '10:00' },
+  { id: 'h2', at: ha(3), acao: 'remarcou', userId: 'danielle', userName: 'Danielle', professionalId: 'daiane', professionalName: 'Daiane', clientName: 'Camila Duarte', clientPhone: '17 00000-0012', serviceName: 'Spa', date: hojeISO(), startTime: '15:00', para: { date: somarDias(hojeISO(), 2), startTime: '09:00', professionalName: 'Daiane' } },
+  { id: 'h3', at: ha(27), acao: 'cancelou', userId: 'gabriela', userName: 'Gabriela', professionalId: 'gabriela', professionalName: 'Gabriela', clientName: 'Renata Lima', clientPhone: '17 00000-0024', serviceName: 'Pé Normal', date: hojeISO(), startTime: '16:00', motivo: 'Ficou doente, remarca semana que vem', contatoPor: 'Larissa', contatoEm: ha(25) }
+];
 const ouvintes = {};
 const emitir = (nome) => (ouvintes[nome] || []).forEach((f) => f([...dados[nome]]));
 let seq = 0;
@@ -113,10 +123,11 @@ export const banco = {
     f([...dados[nome]]);
     return () => { ouvintes[nome] = ouvintes[nome].filter((x) => x !== f); };
   },
-  async criar(nome, itens) {
+  async criar(nome, itens, passos = []) {
     const novos = itens.map((x) => ({ ...x, id: `n${seq++}` }));
     dados[nome] = [...dados[nome], ...novos];
     emitir(nome);
+    for (const p of passos) await banco.criar(p.nome, [p.dados]);
     return novos;
   },
   async salvar(nome, id, mud) {
@@ -141,6 +152,7 @@ export const banco = {
   async lote(passos) {
     for (const { fazer, nome, id, campo, valor, dados: d } of passos) {
       if (fazer === 'somar') await banco.atualizar(nome, [id], { [campo]: Number(dados[nome].find((x) => x.id === id)[campo] || 0) + valor });
+      if (fazer === 'atualizar') await banco.atualizar(nome, [id], d);
       if (fazer === 'salvar') id ? await banco.salvar(nome, id, d) : await banco.criar(nome, [d]);
       if (fazer === 'apagar') await banco.apagar(nome, [id]);
     }

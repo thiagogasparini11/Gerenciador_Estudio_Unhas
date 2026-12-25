@@ -19,7 +19,7 @@ export default function Fechamento({ prof, periodo }) {
     );
   return (
     <div className="fech">
-      <small>{prof.name}, valor líquido</small><b className="num grande">{reais(f.liquido)}</b>
+      <small>Valor líquido</small><b className="num grande">{reais(f.liquido)}</b>
       <div><span>Total bruto</span><b className="num">{reais(f.bruto)}</b></div>
       <div><span>Taxas da maquininha</span><b className="num">- {reais(f.taxas)}</b></div>
       <table>

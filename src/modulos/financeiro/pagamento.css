@@ -6,3 +6,6 @@
 .repasse .st{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .repasse .conferido{color:var(--ok)}.repasse .informado{color:var(--feito)}
 .repasse .st .bt{margin-left:auto}
+
+.repasse .quanto{text-align:right;flex:none}.repasse .quanto b{font-size:18px}
+.repasse .acoes .perigo:not(.certeza){background:var(--claro);color:var(--tinta)}

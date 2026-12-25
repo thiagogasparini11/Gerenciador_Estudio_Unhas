@@ -4,6 +4,7 @@ import { useDados } from '../../base/Dados.jsx';
 import { dataCurta, dataDe, diaSemana, hojeISO, periodoDe, somarDias } from '../../base/datas.js';
 import { pode } from '../../base/permissoes.js';
 import { agrupar, STATUS, statusDe } from '../../regras/index.js';
+import { mudarRegistrando } from '../../regras/historico.js';
 import { msgAgendaDoDia, msgCliente } from '../../regras/mensagens.js';
 import { Janela, Seg, Zap } from '../../componentes/index.jsx';
 import LembreteCompra from '../estoque/LembreteCompra.jsx';
@@ -26,6 +27,8 @@ export default function Notificacoes({ aoFechar, irPara }) {
   // A mensagem à cliente sempre cita as duas profissionais do atendimento duplo
   const completo = (g) => (g[0].pairId ? atendimentos.filter((x) => x.pairId === g[0].pairId) : g);
   const mudar = (g, m, ok) => gravar((b) => b.atualizar('appointments', completo(g).filter((x) => x.status !== 'completed').map((x) => x.id), m), ok);
+
+  const confirmar = (g) => gravar((b) => mudarRegistrando(b, completo(g).filter((x) => x.status !== 'completed'), { status: 'confirmed' }, 'confirmou', usuario), 'Presença confirmada');
 
   const fimDeSemana = [0, 6].includes(dataDe(hoje).getDay());
   return (
@@ -66,7 +69,7 @@ export default function Notificacoes({ aoFechar, irPara }) {
                     </div>
                     <div className="acoes">
                       {a.clientPhone && <Zap telefone={a.clientPhone} texto={msgCliente(completo(g))} aoAbrir={() => mudar(g, { reminderSent: true })}>{a.reminderSent ? 'Avisada, enviar de novo' : 'Avisar cliente'}</Zap>}
-                      {statusDe(a) === 'pending' && <button className="bt curto" onClick={() => mudar(g, { status: 'confirmed' }, 'Presença confirmada')}>Cliente confirmou</button>}
+                      {statusDe(a) === 'pending' && <button className="bt curto" onClick={() => confirmar(g)}>Cliente confirmou</button>}
                     </div>
                   </div>
                 );

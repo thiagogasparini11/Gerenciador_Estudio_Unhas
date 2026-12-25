@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
+import { CalendarDays, NotebookPen, Sparkles, UserRound } from 'lucide-react';
 import { useDados } from '../../base/Dados.jsx';
-import { HORA_FIM, HORA_INICIO } from '../../base/config.js';
+import { HORA_INICIO, HORA_LIMITE } from '../../base/config.js';
 import { dataBR, deMin } from '../../base/datas.js';
 import { reais } from '../../base/dinheiro.js';
 import { pode } from '../../base/permissoes.js';
 import { conflitos, fimDe, precoDe } from '../../regras/index.js';
 import { msgCliente, msgNovoAtendimento } from '../../regras/mensagens.js';
+import { passoHistorico } from '../../regras/historico.js';
 import { mesmoNome, mesmoNumero } from '../../regras/clientes.js';
 import EscolherCliente from './EscolherCliente.jsx';
-import { Campo, Janela, Zap } from '../../componentes/index.jsx';
+import { Avatar, Caixa, Campo, Janela, Zap } from '../../componentes/index.jsx';
 
-export const HORARIOS = Array.from({ length: (HORA_FIM - HORA_INICIO) * 2 + 1 }, (_, i) => deMin(HORA_INICIO * 60 + i * 30));
+const HORARIOS = Array.from({ length: (HORA_LIMITE - HORA_INICIO) * 2 + 1 }, (_, i) => deMin(HORA_INICIO * 60 + i * 30));
+// Um horário antigo fora da lista (ex.: 05:30) continua aparecendo
+export const horariosCom = (h) => (HORARIOS.includes(h) ? HORARIOS : [...HORARIOS, h].sort());
 
 export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
   const d = useDados();
   const { profissionais, servicos, clientes, usuario } = d;
-  const presa = !pode.agendarParaTodas(usuario);
-  const prof0 = presa ? usuario.id : inicial.profId || (pode.atende(usuario) ? usuario.id : profissionais[0].id);
+  const [presa, setPresa] = useState(!pode.escolheProfissional(usuario));
+  const prof0 = inicial.profId || (pode.atende(usuario) ? usuario.id : profissionais[0].id);
 
   const [f, setF] = useState({ data: inicial.data, inicio: inicial.inicio || '09:00', cliente: inicial.cliente?.name || '', clienteId: inicial.cliente?.id || '', telefone: inicial.cliente?.phone || '', obs: '', guardar: true });
   // Uma parte por profissional. No atendimento duplo são duas.
@@ -72,7 +76,7 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
         status: 'pending', reminderSent: false, staffNotified: false, pairId, createdAt: new Date().toISOString()
       };
     });
-    const novos = await d.gravar((b) => b.criar('appointments', itens), partes.length > 1 ? 'Atendimento duplo salvo' : 'Atendimento salvo');
+    const novos = await d.gravar((b) => b.criar('appointments', itens, [passoHistorico('marcou', itens, usuario)]), partes.length > 1 ? 'Atendimento duplo salvo' : 'Atendimento salvo');
     setSalvando(false);
     if (novos) { setSalvos(novos); aoSalvar(f.data); }
   };
@@ -96,19 +100,20 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
   return (
     <Janela titulo="Novo atendimento" aoFechar={aoFechar}>
       <form className="form" onSubmit={enviar}>
-        <EscolherCliente f={f} setF={setF} />
-        <div className="dois">
+        <Caixa titulo="Cliente" Icone={UserRound}><EscolherCliente f={f} setF={setF} /></Caixa>
+        <Caixa titulo="Dia e horário" Icone={CalendarDays}><div className="dois">
           <Campo nome="Data"><input type="date" required value={f.data} onChange={muda('data')} /></Campo>
-          <Campo nome="Horário"><select value={f.inicio} onChange={muda('inicio')}>{HORARIOS.map((h) => <option key={h}>{h}</option>)}</select></Campo>
-        </div>
+          <Campo nome="Horário"><select value={f.inicio} onChange={muda('inicio')}>{horariosCom(f.inicio).map((h) => <option key={h}>{h}</option>)}</select></Campo>
+        </div></Caixa>
 
         {partes.map((p, i) => (
-          <div className="bloco" key={i}>
-            <Campo nome={i ? 'Segunda profissional' : 'Profissional'}>
-              <select value={p.profId} disabled={i === 0 && presa} onChange={(e) => mudaParte(i, { profId: e.target.value })}>
-                {profissionais.filter((x) => x.id === p.profId || !partes.some((o) => o.profId === x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-            </Campo>
+          <Caixa titulo={i ? 'Segunda profissional' : 'Profissional e serviço'} Icone={Sparkles} key={i}>
+            <div className="escolha-prof" role="group" aria-label={i ? 'Segunda profissional' : 'Profissional'}>
+              {profissionais.filter((x) => x.id === p.profId || (!(i === 0 && presa) && !partes.some((o) => o.profId === x.id))).map((x) => (
+                <button type="button" key={x.id} aria-pressed={x.id === p.profId} onClick={() => x.id !== p.profId && mudaParte(i, { profId: x.id })}><Avatar p={x} t={34} /><span>{x.name}</span></button>
+              ))}
+            </div>
+            {i === 0 && presa && <button type="button" className="bt curto" onClick={() => setPresa(false)}>Marcar para outra profissional</button>}
             <div className="dois valor">
               <Campo nome="Serviço">
                 <select required value={p.servicoId} onChange={(e) => mudaParte(i, { servicoId: e.target.value })}>
@@ -123,12 +128,12 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
               <Campo nome="Valor (R$)"><input type="number" inputMode="decimal" step="0.01" min="0" value={p.extra} onChange={(e) => mudaParte(i, { extra: e.target.value })} /></Campo>
             </div>
             {i === 1 && <button type="button" className="bt curto perigo" onClick={() => setPartes(partes.slice(0, 1))}>Tirar segunda profissional</button>}
-          </div>
+          </Caixa>
         ))}
         {partes.length === 1 && profissionais.length > 1 && (
-          <button type="button" className="bt" onClick={() => setPartes([...partes, parte(profissionais.find((x) => x.id !== partes[0].profId).id)])}>+ Segunda profissional ao mesmo tempo</button>
+          <button type="button" className="bt mais-prof" onClick={() => setPartes([...partes, parte(profissionais.find((x) => x.id !== partes[0].profId).id)])}>+ Segunda profissional ao mesmo tempo</button>
         )}
-        <Campo nome="Observações"><input value={f.obs} onChange={muda('obs')} /></Campo>
+        <Caixa titulo="Observações" Icone={NotebookPen}><input className="busca" aria-label="Observações" placeholder="Opcional" value={f.obs} onChange={muda('obs')} /></Caixa>
 
         {choques.length > 0 && (
           <div className="nota alerta" role="alert">
@@ -136,7 +141,7 @@ export default function NovoAtendimento({ inicial, aoFechar, aoSalvar }) {
             <label className="check"><input type="checkbox" checked={mesmoAssim} onChange={(e) => setMesmoAssim(e.target.checked)} />Encaixar mesmo assim</label>
           </div>
         )}
-        <div className="total"><span>Total da cliente</span><b className="num">{reais(partes.reduce((s, p) => s + total(p), 0))}</b></div>
+        <div className="total faixa-total"><span>Total da cliente</span><b className="num">{reais(partes.reduce((s, p) => s + total(p), 0))}</b></div>
         <button className="bt forte largo" disabled={salvando || (choques.length > 0 && !mesmoAssim)}>{salvando ? 'Salvando' : 'Salvar atendimento'}</button>
       </form>
     </Janela>

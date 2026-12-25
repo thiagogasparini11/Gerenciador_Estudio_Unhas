@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { CircleAlert, CircleCheck, ClipboardList, Plus, Search } from 'lucide-react';
 import { useDados } from '../../base/Dados.jsx';
 import { ITENS_INICIAIS, itensAtivos, qtdTexto, resumoCompra, SITUACAO, situacaoDe } from '../../regras/estoque.js';
-import { Seg } from '../../componentes/index.jsx';
+import { Caixa, Seg } from '../../componentes/index.jsx';
 import { movimentar } from './acoes.js';
 import Item from './Item.jsx';
 import FormItem from './FormItem.jsx';
@@ -10,12 +10,19 @@ import Compras from './Compras.jsx';
 import Historico from './Historico.jsx';
 import './estoque.css';
 
+// Primeiro o que pede atenção
+const GRUPOS = [
+  { titulo: 'Precisa repor', Icone: CircleAlert, tom: 'pending', de: ['acabou', 'baixo'] },
+  { titulo: 'Falta contar', Icone: ClipboardList, tom: '', de: ['contar'] },
+  { titulo: 'Em dia', Icone: CircleCheck, tom: 'confirmed', de: ['ok'] }
+];
+
 export default function Estoque() {
   const d = useDados();
   const [aba, setAba] = useState('itens');
   const n = resumoCompra(d.colecao).total;
   return (
-    <div className="pagina">
+    <div className="pagina com-caixas">
       <Seg valor={aba} aoMudar={setAba} opcoes={[['itens', 'Estoque'], ['compras', n ? `Compras (${n})` : 'Compras'], ['historico', 'Histórico']]} />
       {aba === 'itens' ? <Itens /> : aba === 'compras' ? <Compras /> : <Historico />}
     </div>
@@ -48,14 +55,15 @@ function Itens() {
           <small>{ITENS_INICIAIS.map((i) => i.name).join(', ')}</small></div>
       )}
       {todos.length > 0 && !lista.length && <p className="vazio">Nenhum item com esse nome.</p>}
-      <div className="lista">
-        {lista.map((i) => {
+      {GRUPOS.map(({ de, ...g }) => [g, lista.filter((i) => de.includes(situacaoDe(i)))]).filter(([, itens]) => itens.length).map(([g, itens]) => (
+      <Caixa key={g.titulo} {...g} qtd={itens.length}><div className="lista">
+        {itens.map((i) => {
           const s = situacaoDe(i);
           return (
             <div className="linha item" key={i.id}>
               <button className="linha cresce" onClick={() => setAberto(i.id)}>
                 <b className={`qtd num ${s}`}>{i.quantity ?? '?'}</b>
-                <span className="cresce"><b>{i.name}</b><br /><small>{s === 'contar' ? 'Falta contar' : `${qtdTexto(i.quantity, i.unit)}${s === 'ok' ? '' : ` · ${SITUACAO[s].toLowerCase()}`}`}</small></span>
+                <span className="cresce"><b>{i.name}</b><br /><small>{s === 'contar' || s === 'acabou' ? SITUACAO[s] : qtdTexto(i.quantity, i.unit)}</small></span>
               </button>
               {s === 'contar'
                 ? <button className="bt curto" onClick={() => setAberto(i.id)}>Contar</button>
@@ -63,7 +71,7 @@ function Itens() {
             </div>
           );
         })}
-      </div>
+      </div></Caixa>))}
       {aberto && <Item id={aberto} aoFechar={() => setAberto(null)} />}
       {novo && <FormItem i={{}} aoFechar={() => setNovo(false)} />}
     </>

@@ -12,13 +12,14 @@ export const banco = {
     onSnapshot(query(col(nome), ...(recentes ? [orderBy('at', 'desc'), limit(recentes)] : []), ...(soDe ? [where('professionalId', '==', soDe)] : [])), (s) => aoMudar(s.docs.map((d) => ({ ...d.data(), id: d.id }))), aoErrar),
 
   // Grava tudo junto: num atendimento duplo, ou entram os dois ou nenhum.
-  criar: async (nome, itens) => {
+  criar: async (nome, itens, passos = []) => {
     const lote = writeBatch(db);
     const novos = itens.map((item) => {
       const ref = doc(col(nome));
       lote.set(ref, item);
       return { ...item, id: ref.id };
     });
+    passos.forEach((p) => lote.set(doc(col(p.nome)), p.dados)); // registros que entram junto
     await lote.commit();
     return novos;
   },
@@ -57,6 +58,7 @@ export const banco = {
     passos.forEach(({ fazer, nome, id, campo, valor, dados }) => {
       const ref = id ? doc(col(nome), id) : doc(col(nome));
       if (fazer === 'somar') lote.update(ref, { [campo]: increment(valor) });
+      if (fazer === 'atualizar') lote.update(ref, dados);
       if (fazer === 'salvar') lote.set(ref, dados, { merge: true });
       if (fazer === 'apagar') lote.delete(ref);
     });

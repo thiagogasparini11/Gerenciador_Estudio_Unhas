@@ -4,7 +4,8 @@ import { dataBR, periodoDe } from '../../base/datas.js';
 import { centavos, reais } from '../../base/dinheiro.js';
 import { fechamentoDe } from '../../regras/index.js';
 import { pagaRepasse, situacaoPagamento } from '../../regras/pagamentos.js';
-import { Navegador } from '../../componentes/index.jsx';
+import { Users, Wallet } from 'lucide-react';
+import { Caixa, Navegador } from '../../componentes/index.jsx';
 import Fechamento from './Fechamento.jsx';
 import Repasses from './Repasses.jsx';
 
@@ -16,15 +17,17 @@ export default function Financeiro() {
   const soma = (k) => centavos(todos.reduce((s, f) => s + f[k], 0));
   const recebido = profissionais.filter(pagaRepasse).reduce((s, x) => s + situacaoPagamento(x, p, atendimentos, colecao('payments')).recebido, 0);
   return (
-    <div className="pagina">
+    <div className="pagina com-caixas">
       <Navegador titulo={p.nome} detalhe={`${dataBR(p.inicio)} a ${dataBR(p.fim)}`} aoMover={(n) => setDesloc(desloc + n)} />
       <div className="numero"><small>Faturamento do estúdio</small><b className="num">{reais(soma('bruto'))}</b><span>{soma('qtd')} atendimentos concluídos</span></div>
-      <section>
-        <div className="total"><h2>Pagamentos da equipe</h2><b className="num">{reais(soma('repasse'))}</b></div>
-        <small>{reais(recebido)} já conferido</small>
+      <Caixa titulo="Pagamentos da equipe" detalhe="Metade do que cada uma fez na semana" Icone={Users}>
+        <div className="fin-dupla">
+          <div className="pending"><small>Falta conferir</small><b className="num">{reais(Math.max(0, centavos(soma('repasse') - recebido)))}</b></div>
+          <div className="confirmed"><small>Já conferido</small><b className="num">{reais(recebido)}</b></div>
+        </div>
         <Repasses periodo={p} />
-      </section>
-      {profissionais.filter((x) => x.commissionType === 'c6').map((x) => <Fechamento key={x.id} prof={x} periodo={p} />)}
+      </Caixa>
+      {profissionais.filter((x) => x.commissionType === 'c6').map((x) => <Caixa key={x.id} titulo={x.name} detalhe="Valor depois das taxas da maquininha" Icone={Wallet}><Fechamento prof={x} periodo={p} /></Caixa>)}
     </div>
   );
 }
